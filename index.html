@@ -1,0 +1,805 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>EcclesiApp</title>
+<meta name="theme-color" content="#4a2a6a">
+<meta name="description" content="Agenda tus citas de confesión, dirección espiritual y unción de los enfermos en tu parroquia.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="EcclesiApp">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: sereno, cálido, claro para personas mayores.
+   IDEA: el libro de turnos de la oficina parroquial, con estola morada.
+   PICTURE: la propia agenda: pasos, parroquias y horas grandes.
+   COLOUR and TYPE: morado litúrgico, blanco, dorado; rojo para cancelar y casos graves. Cormorant + Figtree.
+   LAYOUT: una columna tranquila; en el celular, barra de pestañas abajo. */
+:root{color-scheme:light dark;--bg:light-dark(#fbfaf7,#151119);--card:light-dark(#fff,#1f1925);--ink:light-dark(#1d1724,#efe9f3);--mute:light-dark(#655c70,#aaa0b5);--line:light-dark(#e3dde8,#352c3f);--vio:light-dark(#4a2a6a,#bf9fe0);--vio2:light-dark(#f1ebf6,#2a2133);--gold:light-dark(#9a6e12,#e3b85c);--red:light-dark(#b3122b,#ff6b7d);--redbg:light-dark(#fdecef,#3a1820);--ok:light-dark(#1f6b45,#7fd6a6)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Cormorant Garamond",Georgia,serif;line-height:1.05;text-wrap:balance;margin:0}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer}:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.wrap{max-width:860px;margin:0 auto;padding:0 max(4vw,16px)}
+.small{font-size:13.5px;color:var(--mute)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:#4a2a6a;color:#fff}
+:root[data-theme=dark] .top{background:#2c1840}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .top{background:#2c1840}}
+.top .wrap{display:flex;align-items:center;gap:14px;padding-block:18px 0}
+.top h1{font-size:40px;letter-spacing:.2px}
+.top p{margin:2px 0 0;opacity:.85;font-size:15px}
+.tabs{display:flex;gap:4px;margin-top:16px;overflow-x:auto}
+.tabs button{flex:none;background:none;border:0;color:#fff;opacity:.75;padding:12px 16px;min-height:44px;border-radius:10px 10px 0 0;font-weight:600}
+.tabs button[aria-selected=true]{background:var(--bg);color:var(--ink);opacity:1}
+.ti{display:none}
+@media(max-width:700px){
+.top .wrap{padding-top:calc(12px + env(safe-area-inset-top));padding-bottom:12px}
+.top h1{font-size:30px}.top p{font-size:13.5px}.top svg[width="46"]{width:38px;height:38px}
+.tabs{position:fixed;z-index:10;left:0;right:0;bottom:0;margin:0;gap:0;background:var(--card);border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom));box-shadow:0 -4px 18px rgb(0 0 0/.08)}
+.tabs button{flex:1;color:var(--mute);opacity:1;border-radius:12px;padding:6px 2px;min-height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:12.5px}
+.tabs button[aria-selected=true]{background:var(--vio2);color:var(--vio)}
+.ti{display:block;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}html{scroll-padding-bottom:96px}
+.step h2{font-size:25px}
+.grid{grid-template-columns:1fr}
+.row .btn{flex:1 1 100%}
+}
+</style>
+<header class="top">
+  <div class="wrap">
+    <svg width="46" height="46" viewBox="0 0 46 46" aria-hidden="true"><circle cx="23" cy="23" r="22" fill="none" stroke="#e3b85c" stroke-width="2"/><path d="M23 9v28M14 18h18" stroke="#e3b85c" stroke-width="3.2" stroke-linecap="round"/></svg>
+    <div><h1>EcclesiApp</h1><p>Agenda tus sacramentos en tu parroquia</p></div>
+  </div>
+  <div class="wrap"><nav class="tabs" role="tablist">
+    <button role="tab" data-v="book" aria-selected="true"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v3M17 3v3M4 9h16M5 6h14a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1zM12 12v5M9.5 14.5h5"/></svg><span>Reservar</span></button>
+    <button role="tab" data-v="mine" aria-selected="false"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h6a1 1 0 0 1 1 1v1H8V5a1 1 0 0 1 1-1zM8 6H6a1 1 0 0 0-1 1v13a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V7a1 1 0 0 0-1-1h-2M9 13l2 2 4-4"/></svg><span>Mis citas</span></button>
+    <button role="tab" data-v="admin" aria-selected="false"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 8v2h16V8zM6 10v8M10 10v8M14 10v8M18 10v8M3 21h18"/></svg><span>Panel Parroquial</span></button>
+  </nav></div>
+</header>
+
+<style>#mode{padding:8px 0}</style>
+<div class="wrap small" id="mode">Cargando…</div>
+
+<style>
+main{padding-bottom:64px}
+.view[hidden]{display:none}
+.step{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 20px;margin:14px 0}
+.step h2{font-size:28px;display:flex;gap:10px;align-items:baseline}
+.step h2 .n{font-family:Figtree;font-size:14px;font-weight:700;color:#fff;background:var(--vio);border-radius:999px;width:26px;height:26px;display:inline-grid;place-items:center;flex:none;transform:translateY(-3px)}
+:root[data-theme=dark] .step h2 .n{color:#151119}
+.done{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.done .val{font-weight:600}
+.link{background:none;border:0;color:var(--vio);font-weight:600;text-decoration:underline;padding:8px 4px;min-height:44px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:10px;margin-top:14px}
+.opt{text-align:start;background:var(--vio2);border:2px solid transparent;border-radius:14px;padding:14px 16px;min-height:64px;display:flex;flex-direction:column;gap:2px}
+.opt:hover{border-color:var(--vio)}
+.opt b{font-size:17px}.opt span{font-size:14px;color:var(--mute)}
+.opt[disabled]{opacity:.55;cursor:not-allowed}
+.opt[disabled]:hover{border-color:transparent}
+.tag{display:inline-block;font-size:12.5px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--line);color:var(--mute);align-self:flex-start;margin-top:4px}
+input[type=search],input[type=text],input[type=tel],input[type=email],input[type=date],input[type=time],input[type=number],select,textarea{width:100%;padding:11px 13px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);min-height:44px}
+textarea{min-height:84px;resize:vertical}
+label.f{display:block;margin-top:14px;font-weight:600}
+label.f .small{font-weight:400;display:block}
+.days{display:flex;gap:8px;overflow-x:auto;padding:12px 0 6px;scroll-snap-type:x mandatory}
+.day{flex:none;scroll-snap-align:start;width:74px;padding:10px 0;border-radius:12px;border:2px solid var(--line);background:var(--card);text-align:center;line-height:1.2}
+.day b{display:block;font-size:24px}
+.day[aria-pressed=true]{background:var(--vio);border-color:var(--vio);color:#fff}
+:root[data-theme=dark] .day[aria-pressed=true]{color:#151119}
+.day[disabled]{opacity:.4;cursor:not-allowed}
+.times{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;margin-top:10px}
+.time{padding:12px 0;border-radius:10px;border:2px solid var(--line);background:var(--card);font-weight:700;font-size:18px;white-space:nowrap}
+.time[aria-pressed=true]{background:var(--vio);border-color:var(--vio);color:#fff}
+:root[data-theme=dark] .time[aria-pressed=true]{color:#151119}
+.btn{background:var(--vio);color:#fff;border:0;border-radius:12px;padding:13px 22px;font-weight:700;min-height:48px}
+:root[data-theme=dark] .btn{color:#151119}
+.btn.ghost{background:none;color:var(--vio);border:2px solid var(--vio)}
+.btn.red{background:var(--red);color:#fff}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:16px}
+.note{background:var(--vio2);border-radius:12px;padding:12px 14px;margin-top:12px;font-size:15px}
+.note.warn{background:var(--redbg);border-left:4px solid var(--red)}
+.err{color:var(--red);font-weight:600;margin-top:10px}
+.ok h2{font-size:34px;color:var(--ok)}
+dl.sum{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin:14px 0 0}
+dl.sum dt{color:var(--mute)}dl.sum dd{margin:0;font-weight:600}
+.towns{margin-top:14px;border-top:1px solid var(--line)}
+.town{border-bottom:1px solid var(--line)}
+.town summary{list-style:none;display:flex;align-items:center;gap:10px;padding:14px 4px;min-height:52px;cursor:pointer;font-weight:700;font-size:17px}
+.town summary::-webkit-details-marker{display:none}
+.town summary::after{content:"";margin-inline-start:auto;width:10px;height:10px;border-right:2.5px solid var(--vio);border-bottom:2.5px solid var(--vio);transform:rotate(45deg);transition:transform .2s;flex:none}
+.town[open] summary::after{transform:rotate(-135deg)}
+.town summary em{font-style:normal;font-weight:500;font-size:14px;color:var(--mute)}
+.town[open] summary{color:var(--vio)}
+.tl{display:grid;gap:8px;padding:0 0 14px}
+.tp{text-align:start;background:var(--vio2);border:2px solid transparent;border-radius:12px;padding:12px 14px;min-height:48px;font-weight:600}
+.tp:hover{border-color:var(--vio)}
+</style>
+<div id="toast" class="toast" role="status" hidden></div>
+<main class="wrap">
+  <section class="view" id="v-book"></section>
+  <section class="view" id="v-mine" hidden></section>
+  <section class="view" id="v-admin" hidden></section>
+</main>
+
+<style>
+.bk{border-top:1px solid var(--line);padding:14px 0;display:grid;grid-template-columns:118px 1fr;gap:4px 14px}
+.bk .t{font-size:22px;font-weight:700;white-space:nowrap}
+.bk .who{font-weight:600}
+.st{font-size:12.5px;font-weight:700;padding:2px 9px;border-radius:999px;margin-inline-start:6px;white-space:nowrap}
+.st.pendiente{background:light-dark(#fff3d6,#3d3014);color:var(--gold)}
+.st.confirmada{background:light-dark(#e2f4ea,#173326);color:var(--ok)}
+.st.cancelada{background:var(--redbg);color:var(--red)}
+.st.completada{background:var(--line);color:var(--mute)}
+.bk .acts{grid-column:2;display:flex;gap:8px;flex-wrap:wrap}
+.bk .acts button{min-height:40px;padding:6px 12px;border-radius:9px;border:1.5px solid var(--line);background:var(--card);font-weight:600}
+.gc{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:6px 12px;border-radius:9px;border:1.5px solid var(--line);background:var(--card);font-weight:600;color:var(--vio);text-decoration:none}
+.gcb{display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none}
+.who-bar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px;padding:6px 14px;background:var(--vio2);border-radius:12px;font-weight:600}
+.pinbox{margin-top:16px;border:2px dashed var(--gold);border-radius:14px;padding:16px;text-align:center;display:grid;gap:4px}
+.pinbox span{font-size:14px;color:var(--mute)}.pinbox b{font-size:40px;letter-spacing:10px;color:var(--vio);font-variant-numeric:tabular-nums}
+.pfx{flex:1;display:flex;align-items:center;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);min-height:44px;padding-inline-start:13px}
+.pfx>span{flex:none;font-weight:700;color:var(--vio);padding-inline-end:4px}.pfx input{border:0!important;background:none!important;flex:1;min-width:0;padding-inline-start:4px!important;outline:none}.pfx:focus-within{outline:3px solid var(--gold);outline-offset:2px}
+.toast{position:fixed;z-index:20;left:50%;transform:translateX(-50%);bottom:24px;width:min(560px,calc(100% - 24px));background:var(--card);border:2px solid var(--vio);border-radius:16px;box-shadow:0 10px 30px rgb(0 0 0/.18);padding:12px 12px 12px 16px;display:flex;align-items:center;gap:10px}
+.toast[hidden]{display:none}.toast>div{flex:1;display:grid}.toast b{color:var(--vio)}.toast span{font-size:14.5px}.toast .btn{min-height:44px;padding:8px 16px}.toast .link{font-size:24px;text-decoration:none;color:var(--mute)}
+.bdg{position:absolute;top:4px;right:calc(50% - 26px);min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:#c8102e;color:#fff;font-size:12px;font-weight:700;display:grid;place-items:center}
+.tabs button{position:relative}
+@media(min-width:701px){.bdg{position:static;display:inline-grid;margin-inline-start:6px}}
+@media(max-width:700px){.toast{bottom:calc(84px + env(safe-area-inset-bottom))}}
+.avisos{background:var(--vio2);border-radius:12px;padding:4px 14px}
+.avisos summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center;gap:10px;justify-content:space-between}
+.avisos[open]{padding-bottom:12px}
+.dh{font-family:"Cormorant Garamond",Georgia,serif;font-size:24px;margin:22px 0 4px}
+table.hr{width:100%;border-collapse:collapse;margin-top:10px;font-size:15px}
+table.hr th{text-align:start;color:var(--mute);font-weight:600;padding:6px 4px}
+table.hr td{padding:6px 4px;vertical-align:top;border-top:1px solid var(--line)}
+.dk{display:flex;gap:3px;flex-wrap:wrap}
+.dk label{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:8px;border:1.5px solid var(--line);font-size:13px;font-weight:700;cursor:pointer}
+.dk input{position:absolute;opacity:0;pointer-events:none}
+.dk label:has(input:checked){background:var(--vio);color:#fff;border-color:var(--vio)}
+.pl{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.pl span{background:var(--vio2);border-radius:999px;padding:6px 6px 6px 12px;display:inline-flex;gap:6px;align-items:center}
+.pl button{border:0;background:none;color:var(--red);font-weight:700;width:30px;height:30px}
+.sub{display:flex;gap:6px;flex-wrap:wrap;margin:16px 0}
+.sub button{border:1.5px solid var(--line);background:var(--card);border-radius:999px;padding:8px 16px;min-height:44px;font-weight:600}
+.sub button[aria-pressed=true]{background:var(--vio);border-color:var(--vio);color:#fff}
+@media(max-width:600px){.top h1{font-size:34px}.step{padding:16px}.bk{grid-template-columns:78px 1fr}.bk .t{font-size:17px}table.hr thead{display:none}table.hr tr{display:grid;gap:6px;padding:10px 0;border-top:1px solid var(--line)}table.hr td{border:0}table.hr td[data-l]::before{content:attr(data-l);display:block;font-size:13px;color:var(--mute);margin-bottom:2px}}
+</style>
+
+<script src="firebase-config.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const telHref=p=>{const d=String(p||'').replace(/\D/g,'');return'tel:'+(d.length===10?'+1'+d:d)};
+const rid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parseYmd=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
+const DOW=['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
+const DOWL=['D','L','M','M','J','V','S'];
+const MES=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+const longDate=s=>{const d=parseYmd(s);return ['domingo','lunes','martes','miércoles','jueves','viernes','sábado'][d.getDay()]+' '+d.getDate()+' de '+['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'][d.getMonth()]};
+const h12=t=>{let[h,m]=t.split(':').map(Number);const ap=h>=12?'p.m.':'a.m.';h=h%12||12;return h+':'+pad(m)+' '+ap};
+const SERV={
+  conf:{n:'Confesión',d:'Sacramento de la Reconciliación'},
+  dir:{n:'Dirección Espiritual',d:'Acompañamiento con un sacerdote'},
+  unc:{n:'Unción de los Enfermos',d:'Visita a un enfermo o anciano'}};
+const DEF_HOURS=[
+  {s:'conf',days:[6],a:'09:00',b:'11:00',m:15,pr:''},
+  {s:'conf',days:[3],a:'18:00',b:'19:00',m:15,pr:''},
+  {s:'dir',days:[2,4],a:'18:00',b:'20:00',m:60,pr:''},
+  {s:'unc',days:[1,2,3,4,5],a:'10:00',b:'12:00',m:60,pr:''}];
+const P=(id,name,town,phone)=>({id,d:'arecibo',name:/^(Catedral|Santuario|Parroquia)\b/.test(name)?name:'Parroquia '+name,town,phone:phone||'',addr:'',priests:[],hours:null});
+const DEFAULT_CAT={
+  dioceses:[
+    {id:'arecibo',name:'Diócesis de Arecibo',active:true},
+    {id:'sanjuan',name:'Arquidiócesis de San Juan',active:false},
+    {id:'caguas',name:'Diócesis de Caguas',active:false},
+    {id:'fajardo',name:'Diócesis de Fajardo-Humacao',active:false},
+    {id:'mayaguez',name:'Diócesis de Mayagüez',active:false},
+    {id:'ponce',name:'Diócesis de Ponce',active:false}],
+  parishes:[
+    P("arecibo-catedral-san-felipe-apostol","Catedral San Felipe Apóstol","Arecibo","(787) 878-1149"),
+    P("arecibo-sagrado-corazon-de-jesus","Sagrado Corazón de Jesús","Arecibo","(787) 878-4910"),
+    P("arecibo-nuestra-senora-del-carmen","Nuestra Señora del Carmen","Arecibo","(787) 817-5062"),
+    P("arecibo-san-juan-bosco","San Juan Bosco","Arecibo","(787) 879-2069"),
+    P("arecibo-san-martin-de-porres","San Martín de Porres","Arecibo","(787) 878-1822"),
+    P("arecibo-santa-ana","Santa Ana","Arecibo","(787) 881-6005"),
+    P("arecibo-cristo-rey","Cristo Rey","Arecibo","(939) 814-1019"),
+    P("arecibo-santa-teresita","Santa Teresita","Arecibo","(787) 878-7015"),
+    P("arecibo-santa-cecilia","Santa Cecilia","Arecibo","(787) 879-3364"),
+    P("arecibo-nuestra-senora-de-la-esperanza","Nuestra Señora de la Esperanza","Arecibo","(787) 881-0097"),
+    P("arecibo-nuestra-senora-de-fatima-sabana-","Nuestra Señora de Fátima (Sabana Hoyos)","Arecibo","(787) 881-8274"),
+    P("arecibo-inmaculado-corazon-de-maria-saba","Inmaculado Corazón de María (Sabana Hoyos)","Arecibo","(787) 879-8191"),
+    P("arecibo-la-milagrosa-miraflores","La Milagrosa (Miraflores)","Arecibo","(787) 650-3420"),
+    P("barceloneta-nuestra-senora-del-carmen","Nuestra Señora del Carmen","Barceloneta","(787) 846-5625"),
+    P("barceloneta-nuestra-senora-de-la-victori","Nuestra Señora de la Victoria","Barceloneta","(787) 654-0452"),
+    P("camuy-san-jose","San José","Camuy","(787) 898-1234"),
+    P("camuy-la-milagrosa-el-calvario","La Milagrosa «El Calvario»","Camuy","(787) 898-5825"),
+    P("camuy-nuestra-senora-de-la-monserrate","Nuestra Señora de la Monserrate","Camuy","(787) 680-8947"),
+    P("camuy-la-asuncion","La Asunción","Camuy","(939) 585-0114"),
+    P("ciales-nuestra-senora-del-rosario","Nuestra Señora del Rosario","Ciales","(787) 691-4518"),
+    P("ciales-nuestra-senora-madre-del-redentor","Nuestra Señora Madre del Redentor","Ciales","(787) 871-7533"),
+    P("corozal-sagrada-familia","Sagrada Familia","Corozal","(787) 859-2595"),
+    P("corozal-la-milagrosa","La Milagrosa","Corozal","(939) 276-5936"),
+    P("corozal-cristo-rey","Cristo Rey","Corozal","(787) 859-7313"),
+    P("corozal-nuestra-senora-de-los-siete-dolo","Nuestra Señora de los Siete Dolores","Corozal","(787) 600-7019"),
+    P("florida-nuestra-senora-de-la-merced","Nuestra Señora de la Merced","Florida","(939) 440-0126"),
+    P("hatillo-nuestra-senora-del-carmen","Nuestra Señora del Carmen","Hatillo","(787) 898-5300"),
+    P("hatillo-nuestra-senora-del-perpetuo-soco","Nuestra Señora del Perpetuo Socorro","Hatillo","(787) 898-7771"),
+    P("hatillo-nuestra-senora-de-guadalupe","Nuestra Señora de Guadalupe","Hatillo","(787) 898-8035"),
+    P("isabela-san-antonio-de-padua","San Antonio de Padua","Isabela","(787) 872-0126"),
+    P("isabela-nuestra-senora-del-carmen","Nuestra Señora del Carmen","Isabela","(787) 872-5550"),
+    P("lares-del-glorioso-patriarca-san-jose","del Glorioso Patriarca San José","Lares","(787) 897-2067"),
+    P("lares-san-judas-tadeo","San Judas Tadeo","Lares","(787) 897-3540"),
+    P("manati-nuestra-senora-de-la-candelaria","Nuestra Señora de la Candelaria","Manatí","(787) 854-2013"),
+    P("manati-el-salvador","El Salvador","Manatí","(787) 884-3664"),
+    P("manati-sagrada-familia","Sagrada Familia","Manatí","(787) 854-2858"),
+    P("manati-nuestra-senora-del-mar","Nuestra Señora del Mar","Manatí","(787) 854-5388"),
+    P("morovis-nuestra-senora-del-carmen","Nuestra Señora del Carmen","Morovis","(787) 862-2620"),
+    P("morovis-san-pablo-apostol","San Pablo Apóstol","Morovis","(787) 862-3445"),
+    P("orocovis-san-juan-bautista","San Juan Bautista","Orocovis","(787) 867-2210"),
+    P("orocovis-nuestra-senora-de-fatima","Nuestra Señora de Fátima","Orocovis","(787) 495-1001"),
+    P("quebradillas-san-rafael-arcangel","San Rafael Arcángel","Quebradillas","(787) 895-3463"),
+    P("quebradillas-santuario-virgen-del-perpet","Santuario Diocesano Virgen del Perpetuo Socorro","Quebradillas","(787) 895-3033"),
+    P("utuado-san-miguel-arcangel","San Miguel Arcángel","Utuado","(939) 814-1205"),
+    P("utuado-nuestra-senora-de-los-angeles-ang","Nuestra Señora de los Ángeles (Ángeles)","Utuado","(787) 420-3027"),
+    P("utuado-nuestra-senora-de-los-dolores-cag","Nuestra Señora de los Dolores (Caguana)","Utuado","(939) 405-8202"),
+    P("utuado-nuestra-senora-de-monte-carmelo","Nuestra Señora de Monte Carmelo","Utuado","(787) 527-1996"),
+    P("utuado-san-pedro-y-san-pablo","San Pedro y San Pablo","Utuado","(787) 567-3144"),
+    P("vega-alta-la-inmaculada-concepcion","La Inmaculada Concepción","Vega Alta","(787) 883-4875"),
+    P("vega-alta-santa-ana","Santa Ana","Vega Alta","(787) 883-2502"),
+    P("vega-alta-nuestra-senora-del-carmen-carm","Nuestra Señora del Carmen (Carmelita)","Vega Alta","(787) 654-7891"),
+    P("vega-baja-nuestra-senora-del-perpetuo-so","Nuestra Señora del Perpetuo Socorro","Vega Baja","(787) 270-3982"),
+    P("vega-baja-nuestra-senora-del-rosario","Nuestra Señora del Rosario","Vega Baja","(787) 858-2969"),
+    P("vega-baja-san-martin-de-porres","San Martín de Porres","Vega Baja","(787) 654-9501"),
+    P("vega-baja-nuestra-senora-de-la-providenc","Nuestra Señora de la Providencia","Vega Baja","(787) 654-8676"),
+    P("vega-baja-nuestra-senora-del-carmen-play","Nuestra Señora del Carmen (Playa)","Vega Baja","(787) 807-8390"),
+    P("vega-baja-santisima-trinidad","Santísima Trinidad","Vega Baja","(787) 855-8743"),
+    P("vega-baja-nuestra-senora-de-lourdes","Nuestra Señora de Lourdes","Vega Baja","(787) 855-4942")]};
+
+let fb=null,fs=null,fauth=null,live=false,uid='local';
+let cat=JSON.parse(JSON.stringify(DEFAULT_CAT));
+const st={d:null,p:null,s:null,pr:null,date:null,time:null,q:'',done:null,err:''};
+let view='book',adm={p:null,tab:'citas',from:ymd(new Date())};
+
+/* ---------- almacenamiento: Firebase o, si no está configurado, modo demostración ---------- */
+const LSK='ecclesiapp:v4';
+const lsGet=()=>{try{return JSON.parse(localStorage.getItem(LSK))||{}}catch(e){return{}}};
+const lsSet=o=>{try{localStorage.setItem(LSK,JSON.stringify(o))}catch(e){}};
+const T=(p,ms=15000)=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r(new Error('tiempo')),ms))]);
+const plain=o=>JSON.parse(JSON.stringify(o));
+const sha=async t=>{try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){let h=0;for(const c of t)h=(h*31+c.charCodeAt(0))|0;return'x'+(h>>>0).toString(16)}};
+const DEFAULT_INVITE='ECCLESIA2027';
+const invite=()=>(cat.invite||DEFAULT_INVITE).toUpperCase();
+const SESK='ecclesiapp:ses';
+let me=null,auth={scr:'login',msg:'',newPin:''};
+const sesGet=()=>{try{return JSON.parse(localStorage.getItem(SESK))}catch(e){return null}};
+const sesSet=v=>{try{v?localStorage.setItem(SESK,JSON.stringify(v)):localStorage.removeItem(SESK)}catch(e){}};
+const clean=t=>String(t||'').trim().replace(/^(pbro\.|pbro\b|padre\b|p\.|fr\.|rev\.|reverendo\b|di[aá]cono\b|di[aá]c\.|di[aá]c\b)\s*/i,'').trim();
+const pbro=(t,k)=>{const n=clean(t);return n?(k==='dia'?'Diác. ':'Pbro. ')+n:''};
+const isDiac=x=>x&&(x.k==='dia'||/^di[aá]c\./i.test(x.name||''));
+const prDisp=n=>/^(pbro|di[aá]c)\./i.test(n||'')?n:pbro(n);
+const isCoord=()=>me&&me.rol==='Administrador';
+const docs=q=>q.docs.map(d=>plain(d.data()));
+
+/* Cuentas del clero y del personal parroquial */
+const Staff={
+  async list(){if(live)return docs(await T(fs.collection('staff').get()));return Object.values(lsGet().staff||{})},
+  async del(key){if(live)return T(fs.doc('staff/'+key).delete());const o=lsGet();if(o.staff)delete o.staff[key];lsSet(o)},
+  async prefs(fields){Object.assign(me,fields);
+    if(live)return T(fs.doc('staff/'+me.key).update(fields));
+    const o=lsGet();(o.staff=o.staff||{})[me.key]=me;lsSet(o)}};
+const Auth={
+  async login(mail,pass){
+    if(live){
+      try{await T(fauth.signInWithEmailAndPassword(mail,pass))}catch(e){throw new Error('Correo o contraseña incorrectos.')}
+      const sn=await T(fs.doc('staff/'+fauth.currentUser.uid).get());
+      if(!sn.exists){await fauth.signOut();throw new Error('Esta cuenta no tiene acceso al Panel Parroquial.')}
+      return{key:sn.id,...sn.data()}}
+    const key=(await sha('mail:'+mail)).slice(0,32),a=(lsGet().staff||{})[key];
+    if(!a||a.pass!==await sha(a.salt+pass))throw new Error('Correo o contraseña incorrectos.');
+    return a},
+  async register(d,pass){
+    const pin=String(Math.floor(100000+Math.random()*900000));
+    if(live){
+      let cred;
+      try{cred=await T(fauth.createUserWithEmailAndPassword(d.mail,pass))}
+      catch(e){throw new Error(e&&e.code==='auth/email-already-in-use'?'Ya existe una cuenta con ese correo. Entre con su contraseña.':'No se pudo crear la cuenta. Revise el correo y la contraseña.')}
+      const a={name:d.name,tel:d.tel,mail:d.mail,rol:d.rol,p:d.p,pin,invitacion:d.inv,created:Date.now()};
+      try{await T(fs.doc('staff/'+cred.user.uid).set(a))}
+      catch(e){try{await cred.user.delete()}catch(x){}try{await fauth.signInAnonymously()}catch(x){}throw new Error('El código de invitación no es correcto.')}
+      return{key:cred.user.uid,...a}}
+    if(d.inv!==invite())throw new Error('El código de invitación no es correcto.');
+    const key=(await sha('mail:'+d.mail)).slice(0,32);
+    if((lsGet().staff||{})[key])throw new Error('Ya existe una cuenta con ese correo. Entre con su contraseña.');
+    const salt=rid(),a={key,name:d.name,tel:d.tel,mail:d.mail,rol:d.rol,p:d.p,salt,pass:await sha(salt+pass),pin,created:Date.now()};
+    const o=lsGet();(o.staff=o.staff||{})[key]=a;lsSet(o);return a},
+  async forgot(mail){if(!live)throw new Error('En el modo de demostración no se envían correos.');await T(fauth.sendPasswordResetEmail(mail))},
+  async logout(){if(live){try{await fauth.signOut();await fauth.signInAnonymously()}catch(e){}}},
+  async restore(){
+    if(live){const u=fauth.currentUser;if(!u||u.isAnonymous)return null;const sn=await T(fs.doc('staff/'+u.uid).get());return sn.exists?{key:sn.id,...sn.data()}:null}
+    const ss=sesGet();return ss&&ss.key?((lsGet().staff||{})[ss.key]||null):null}};
+
+const Store={
+  async loadCat(){
+    if(live){
+      const [dsn,ps]=await Promise.all([T(fs.doc('config/dioceses').get()),T(fs.collection('parishes').get())]);
+      const c=plain(DEFAULT_CAT);
+      if(dsn.exists&&Array.isArray(dsn.data().list))c.dioceses=plain(dsn.data().list);
+      ps.docs.forEach(d=>{const x={...plain(d.data()),id:d.id};const i=c.parishes.findIndex(p=>p.id===d.id);if(i>=0)c.parishes[i]=x;else c.parishes.push(x)});
+      return c}
+    return lsGet().cat||null},
+  async saveCat(scope){
+    if(live){
+      if(scope&&scope.pid){const p=plain(par(scope.pid));delete p.id;return T(fs.doc('parishes/'+scope.pid).set(p))}
+      if(scope==='invite')return T(fs.doc('config/invitacion').set({codigo:invite()}));
+      return T(fs.doc('config/dioceses').set({list:plain(cat.dioceses)}))}
+    const o=lsGet();o.cat=cat;lsSet(o)},
+  async taken(pid,date){
+    if(live)return docs(await T(fs.collection('slots').where('pd','==',pid+'_'+date).get()));
+    return (lsGet().slots||[]).filter(x=>x.pd===pid+'_'+date)},
+  async book(b,slot){
+    if(live){
+      slot.uid=b.uid=fauth.currentUser.uid;
+      const batch=fs.batch();batch.set(fs.doc('slots/'+slot.id),slot);batch.set(fs.doc('bookings/'+b.id),b);
+      return T(batch.commit())}
+    const o=lsGet();(o.slots=o.slots||[]).push(slot);(o.bookings=o.bookings||[]).push(b);lsSet(o)},
+  async mine(){
+    if(live){
+      const u=fauth.currentUser;if(!u)return[];
+      const list=docs(await T(fs.collection('bookings').where('uid','==',u.uid).get()));
+      await Promise.all(list.map(async b=>{try{const s=await T(fs.doc('slots/'+b.slot).get(),8000);b.status=s.exists?(s.data().status||'pendiente'):'cancelada'}catch(e){}}));
+      return list}
+    return (lsGet().bookings||[]).map(b=>{const s=(lsGet().slots||[]).find(x=>x.id===b.slot);return{...b,status:s?s.status:'cancelada'}})},
+  async parish(pid){
+    if(live){
+      const [bq,sq]=await Promise.all([T(fs.collection('bookings').where('p','==',pid).get()),T(fs.collection('slots').where('p','==',pid).get())]);
+      const m={};sq.docs.forEach(d=>m[d.id]=d.data().status);
+      return docs(bq).map(b=>({...b,status:m[b.slot]||'cancelada'}))}
+    return (lsGet().bookings||[]).filter(b=>b.p===pid).map(b=>{const s=(lsGet().slots||[]).find(x=>x.id===b.slot);return{...b,status:s?s.status:'cancelada'}})},
+  async status(b,status){
+    if(live)return T(fs.doc('slots/'+b.slot).update({status}));
+    const o=lsGet();(o.slots||[]).forEach(x=>{if(x.id===b.slot)x.status=status});lsSet(o)}
+};
+
+/* Avisos push en el celular (Firebase Cloud Messaging) */
+const Push={
+  ok(){return live&&!!self.FIREBASE_VAPID_KEY&&'Notification' in window&&'serviceWorker' in navigator&&'PushManager' in window&&typeof firebase!=='undefined'&&typeof firebase.messaging==='function'},
+  async enable(){
+    const perm=await Notification.requestPermission();if(perm!=='granted')throw new Error('El celular no dio permiso para avisos.');
+    const reg=await navigator.serviceWorker.ready;
+    const token=await firebase.messaging().getToken({vapidKey:self.FIREBASE_VAPID_KEY,serviceWorkerRegistration:reg});
+    if(!token)throw new Error('No se pudo activar.');
+    const tokens=[...new Set([...(me.tokens||[]),token])].slice(-5);
+    await Staff.prefs({tokens});return token}};
+/* ---------- Google Calendar ---------- */
+function gcal(b,forParish){
+  const dur={conf:30,dir:60,unc:60}[b.serv]||30;
+  const[h,m]=b.time.split(':').map(Number);const d=parseYmd(b.date);d.setHours(h,m);
+  const e=new Date(d.getTime()+dur*60000);
+  const f=x=>x.getFullYear()+pad(x.getMonth()+1)+pad(x.getDate())+'T'+pad(x.getHours())+pad(x.getMinutes())+'00';
+  const sv=SERV[b.serv]?.n||'Cita';
+  const text=forParish?sv+' · '+b.name:sv+' · '+b.pName;
+  const det=forParish
+    ?['Feligrés: '+b.name,'Teléfono: '+b.phone,b.email?'Correo: '+b.email:'',b.unc?'Enfermo: '+b.unc.who+' ('+b.unc.place+')':'',b.unc?'Dirección: '+b.unc.addr:'',b.note?'Nota: '+b.note:'','Sacerdote: '+(b.prName||'Cualquier sacerdote'),'Recibo: '+b.id.slice(-8).toUpperCase()]
+    :['Cita agendada con EcclesiApp','Sacerdote: '+(b.prName||'El sacerdote disponible'),'Recibo: '+b.id.slice(-8).toUpperCase()];
+  const loc=b.unc&&forParish?b.unc.addr:b.pName+', Puerto Rico';
+  return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(text)+'&dates='+f(d)+'/'+f(e)+'&ctz=America/Puerto_Rico&details='+encodeURIComponent(det.filter(Boolean).join('\n'))+'&location='+encodeURIComponent(loc)}
+const gbtn=(b,fp,cls)=>`<a class="${cls||'gc'}" href="${esc(gcal(b,fp))}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M7 3v3M17 3v3M4 9h16M5 6h14a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>Añadir a Google Calendar</a>`;
+
+/* ---------- utilidades de catálogo ---------- */
+const dioc=id=>cat.dioceses.find(x=>x.id===id);
+const par=id=>cat.parishes.find(x=>x.id===id);
+const hoursOf=p=>(p.hours&&p.hours.length)?p.hours:DEF_HOURS;
+const closed=(date,t)=>{const w=parseYmd(date).getDay();return w===0||(w===6&&t>='12:00')};
+const isBlocked=(p,pr,date)=>(p.blocks||[]).some(b=>(!b.pr||b.pr===pr)&&date>=b.from&&date<=b.to);
+const rowsFor=(p,serv,date,pr)=>{const dow=parseYmd(date).getDay();
+  if(isBlocked(p,'',date)||(pr&&isBlocked(p,pr,date)))return[];
+  return hoursOf(p).filter(h=>h.s===serv&&h.days.includes(dow)&&(!pr||!h.pr||h.pr===pr)&&!(h.pr&&isBlocked(p,h.pr,date))&&!(serv!=='dir'&&h.pr&&isDiac(p.priests.find(x=>x.id===h.pr))))};
+function slotsFor(p,serv,date,pr,taken){
+  const now=new Date(),today=ymd(now);
+  const cap={};
+  rowsFor(p,serv,date,pr).forEach(h=>{
+    let[hh,mm]=h.a.split(':').map(Number);const[eh,em]=h.b.split(':').map(Number);const end=eh*60+em;let t=hh*60+mm;
+    const step=Math.max(5,+h.m||15);
+    for(;t+step<=end;t+=step){const k=pad(Math.floor(t/60))+':'+pad(t%60);(cap[k]=cap[k]||[]).push(h.pr||'')}});
+  return Object.keys(cap).sort().filter(k=>{
+    if(closed(date,k))return false;
+    if(date===today){const[a,b]=k.split(':').map(Number);if(a*60+b<=now.getHours()*60+now.getMinutes()+30)return false}
+    const used=taken.filter(x=>x.time===k&&x.status!=='cancelada');
+    if(pr&&used.some(x=>x.pr===pr))return false;
+    return used.length<cap[k].length})}
+
+/* ---------- reservar ---------- */
+function stepHead(n,t){return`<h2><span class="n">${n}</span>${t}</h2>`}
+function doneStep(n,t,val,key){return`<div class="step">${stepHead(n,t)}<div class="done"><span class="val">${val}</span><button class="link" data-reset="${key}">Cambiar</button></div></div>`}
+async function renderBook(){
+  const el=$('#v-book');
+  if(st.done){
+    const b=st.done;
+    el.innerHTML=`<div class="step ok"><h2>Cita solicitada</h2>
+      <p>La parroquia recibió su solicitud. Le avisarán al teléfono que dejó si hace falta algún cambio. Puede ver el estado en <b>Mis citas</b>.</p>
+      <dl class="sum"><dt>Servicio</dt><dd>${esc(SERV[b.serv].n)}</dd><dt>Parroquia</dt><dd>${esc(b.pName)}</dd><dt>Día</dt><dd>${esc(longDate(b.date))}</dd><dt>Hora</dt><dd>${esc(h12(b.time))}</dd><dt>Sacerdote</dt><dd>${esc(b.prName||'El sacerdote disponible')}</dd><dt>Nombre</dt><dd>${esc(b.name)}</dd><dt>Teléfono</dt><dd>${esc(b.phone)}</dd>${b.email?`<dt>Correo</dt><dd style="overflow-wrap:anywhere">${esc(b.email)}</dd>`:''}<dt>Recibo</dt><dd>${esc(b.id.slice(-8).toUpperCase())}</dd></dl>
+      ${b.email?`<p class="small">${live?`Le enviamos una copia de este recibo a ${esc(b.email)}. Si no la ve, busque en Spam o Promociones.`:`En el modo de demostración no se envían correos.`} Guarde también este número de recibo.</p>`:''}
+      <div class="row">${gbtn(b,false,'btn ghost gcb')}<button class="btn" id="again">Hacer otra reserva</button></div></div>`;
+    $('#again').onclick=()=>{Object.assign(st,{s:null,pr:null,date:null,time:null,done:null});renderBook()};return}
+  let h='';
+  // 1 diócesis
+  if(!st.d){
+    h+=`<div class="step">${stepHead(1,'Escoja su diócesis')}<div class="grid">${cat.dioceses.filter(d=>d.active).map(d=>`<button class="opt" data-d="${esc(d.id)}" ${d.active?'':'disabled'}><b>${esc(d.name)}</b>${d.active?`<span>${cat.parishes.filter(p=>p.d===d.id).length} parroquias</span>`:'<span class="tag">Próximamente</span>'}</button>`).join('')}</div></div>`;
+    el.innerHTML=h;return}
+  h+=doneStep(1,'Diócesis',esc(dioc(st.d)?.name),'d');
+  // 2 parroquia
+  if(!st.p){
+    const q=st.q.trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+    const list=cat.parishes.filter(p=>p.d===st.d).filter(p=>!q||(p.name+' '+p.town).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').includes(q)).sort((a,b)=>a.town.localeCompare(b.town,'es')||a.name.localeCompare(b.name,'es'));
+    const by={};list.forEach(p=>(by[p.town]=by[p.town]||[]).push(p));
+    h+=`<div class="step">${stepHead(2,'Escoja su parroquia')}<label class="f" for="pq">Buscar por pueblo o nombre</label><input type="search" id="pq" value="${esc(st.q)}" placeholder="Ej.: Hatillo">
+      <div class="towns">${Object.keys(by).map(t=>`<details class="town" ${q?'open':''}><summary><span>${esc(t)}</span><em>${by[t].length} ${by[t].length===1?'parroquia':'parroquias'}</em></summary><div class="tl">${by[t].map(p=>`<button class="tp" data-p="${esc(p.id)}">${esc(p.name)}</button>`).join('')}</div></details>`).join('')||'<p class="small">No hay parroquias con ese nombre.</p>'}</div></div>`;
+    el.innerHTML=h;const i=$('#pq');i.oninput=()=>{st.q=i.value;renderBook().then(()=>{const j=$('#pq');j.focus();j.setSelectionRange(j.value.length,j.value.length)})};return}
+  const p=par(st.p);
+  h+=doneStep(2,'Parroquia',esc(p.name)+' · '+esc(p.town),'p');
+  // 3 servicio
+  if(!st.s){
+    h+=`<div class="step">${stepHead(3,'¿Qué necesita?')}<div class="grid">${Object.entries(SERV).map(([k,v])=>`<button class="opt" data-s="${k}"><b>${v.n}</b><span>${v.d}</span></button>`).join('')}</div></div>`;
+    el.innerHTML=h;return}
+  h+=doneStep(3,'Servicio',SERV[st.s].n,'s');
+  if(st.s==='unc')h+=`<div class="note warn"><b>Si el enfermo está grave, no espere una cita:</b> llame ya a la parroquia${p.phone?` al <b style="white-space:nowrap">${esc(p.phone)}</b>`:''}. Use esta agenda solo para visitas que pueden programarse.${p.phone?`<div class="row" style="margin-top:10px"><a class="btn red" style="text-decoration:none;display:inline-flex;align-items:center" href="${esc(telHref(p.phone))}">Llamar a la parroquia</a></div>`:''}</div>`;
+  // 4 sacerdote
+  if(st.pr===null){
+    h+=`<div class="step">${stepHead(4,st.s==='dir'?'Sacerdote o diácono':'Sacerdote')}<div class="grid"><button class="opt" data-pr=""><b>${st.s==='dir'?'Cualquiera disponible':'Cualquier sacerdote'}</b><span>El primero disponible</span></button>${p.priests.filter(x=>st.s==='dir'||!isDiac(x)).map(x=>`<button class="opt" data-pr="${esc(x.id)}"><b>${esc(prDisp(x.name))}</b></button>`).join('')}</div>${p.priests.length?'':'<p class="small">Esta parroquia todavía no ha añadido los nombres de sus sacerdotes.</p>'}</div>`;
+    el.innerHTML=h;return}
+  const prName=st.pr?prDisp(p.priests.find(x=>x.id===st.pr)?.name||''):'';
+  h+=doneStep(4,st.s==='dir'?'Sacerdote o diácono':'Sacerdote',esc(prName||'Cualquier sacerdote'),'pr');
+  // 5 día y hora
+  const days=[];const base=new Date();base.setHours(0,0,0,0);
+  for(let i=0;i<28;i++){const d=new Date(base);d.setDate(d.getDate()+i);
+    if(slotsFor(p,st.s,ymd(d),st.pr,[]).length)days.push(d)}
+  if(!st.date&&days.length)st.date=ymd(days[0]);
+  h+=`<div class="step">${stepHead(5,'Día y hora')}${p.hours&&p.hours.length?'':'<p class="small">Horario de ejemplo hasta que la parroquia publique el suyo.</p>'}
+    <div class="days" id="days">${days.map(d=>{const k=ymd(d);return`<button class="day" data-date="${k}" aria-pressed="${k===st.date}"><span>${DOW[d.getDay()]}</span><b>${d.getDate()}</b><span>${MES[d.getMonth()]}</span></button>`}).join('')||'<p class="small">No hay horarios para este servicio en las próximas semanas.</p>'}</div>
+    <div id="times" class="times"><p class="small">Buscando horas libres…</p></div></div>`;
+  // 6 datos
+  if(st.time){
+    const u=st.s==='unc',c=st.s==='conf';
+    h+=`<form class="step" id="fm">${stepHead(6,'Sus datos')}
+      <label class="f" for="fn">NOMBRE COMPLETO</label><input type="text" id="fn" required autocomplete="name">
+      <label class="f" for="ft">TELÉFONO</label><input type="tel" id="ft" required autocomplete="tel" inputmode="tel">
+      <label class="f" for="fe">CORREO ELECTRÓNICO <span class="small">Opcional. Le enviaremos el recibo de su cita.</span></label><input type="email" id="fe" autocomplete="email" inputmode="email">
+      ${u?`<label class="f" for="uw">NOMBRE DEL ENFERMO</label><input type="text" id="uw" required>
+      <label class="f" for="ul">¿DÓNDE ESTÁ?</label><select id="ul"><option>En su casa</option><option>En el hospital</option><option>En un hogar de ancianos</option></select>
+      <label class="f" for="ua">DIRECCIÓN O HABITACIÓN</label><textarea id="ua" required placeholder="Pueblo, barrio, calle o número de cuarto"></textarea>`:''}
+      ${c?'':`<label class="f" for="fx">${u?'¿ALGO QUE EL SACERDOTE DEBA SABER?':'COMENTARIO'} <span class="small">Opcional.</span></label><textarea id="fx" maxlength="400"></textarea>`}
+      <div class="err" id="ferr" role="alert"></div>
+      <div class="row"><button class="btn" type="submit" id="fsend">Solicitar cita para el ${esc(longDate(st.date))} a las ${esc(h12(st.time))}</button></div></form>`}
+  el.innerHTML=h;
+  if(st.date)loadTimes(p);
+  const fm=$('#fm');if(fm)fm.onsubmit=e=>{e.preventDefault();submit(p,prName)}}
+
+async function loadTimes(p){
+  const box=$('#times');if(!box)return;
+  let taken=[];try{taken=await Store.taken(p.id,st.date)}catch(e){box.innerHTML='<p class="err">No se pudieron cargar las horas. Intente de nuevo.</p>';return}
+  const list=slotsFor(p,st.s,st.date,st.pr,taken);
+  if(st.time&&!list.includes(st.time)){st.time=null;renderBook();return}
+  box.innerHTML=list.length?list.map(t=>`<button class="time" data-time="${t}" aria-pressed="${t===st.time}">${h12(t)}</button>`).join(''):'<p class="small">No quedan horas libres este día. Pruebe otro.</p>'}
+
+async function submit(p,prName){
+  const v=id=>($(id)?.value||'').trim();
+  const name=v('#fn'),phone=v('#ft'),email=v('#fe');
+  if(email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){$('#ferr').textContent='Revise el correo electrónico.';return}
+  if(!name||phone.replace(/\D/g,'').length<7){$('#ferr').textContent='Escriba un nombre y un teléfono válido.';return}
+  if(st.s==='unc'&&(!v('#uw')||!v('#ua'))){$('#ferr').textContent='Falta el nombre del enfermo o la dirección.';return}
+  const btn=$('#fsend');btn.disabled=true;btn.textContent='Enviando…';
+  try{
+    const taken=await Store.taken(p.id,st.date);
+    if(!slotsFor(p,st.s,st.date,st.pr,taken).includes(st.time)){$('#ferr').textContent='Esa hora se acaba de ocupar. Escoja otra.';st.time=null;btn.disabled=false;loadTimes(p);return}
+    const id=rid(),slot={id:'s'+id,pd:p.id+'_'+st.date,p:p.id,date:st.date,time:st.time,pr:st.pr||'',serv:st.s,status:'pendiente',created:Date.now()};
+    const b={id,slot:slot.id,p:p.id,pName:p.name+' · '+p.town,d:st.d,serv:st.s,date:st.date,time:st.time,pr:st.pr||'',prName,name,phone,email,note:v('#fx'),status:'pendiente',created:Date.now(),
+      unc:st.s==='unc'?{who:v('#uw'),place:v('#ul'),addr:v('#ua')}:null};
+    await Store.book(b,slot);st.done=b;st.time=null;renderBook();window.scrollTo({top:0,behavior:'smooth'})
+  }catch(e){$('#ferr').textContent='No se pudo enviar la solicitud. '+(live?'Puede que su cuenta solo tenga permiso de lectura; pida a la parroquia acceso para reservar.':'Intente de nuevo.');btn.disabled=false;btn.textContent='Intentar otra vez'}}
+
+$('#v-book').addEventListener('click',e=>{
+  const t=e.target.closest('button');if(!t)return;
+  if(t.dataset.reset){const order=['d','p','s','pr'],i=order.indexOf(t.dataset.reset);order.slice(i).forEach(k=>st[k]=null);st.date=null;st.time=null;if(i<=1)st.q='';renderBook();return}
+  if(t.dataset.d){st.d=t.dataset.d;renderBook();return}
+  if(t.dataset.p){st.p=t.dataset.p;renderBook();return}
+  if(t.dataset.s){st.s=t.dataset.s;renderBook();return}
+  if(t.dataset.pr!==undefined&&t.classList.contains('opt')){st.pr=t.dataset.pr;st.date=null;renderBook();return}
+  if(t.dataset.date){st.date=t.dataset.date;st.time=null;renderBook().then(()=>document.querySelector(`[data-date="${st.date}"]`)?.scrollIntoView({block:'nearest',inline:'nearest'}));return}
+  if(t.dataset.time){st.time=t.dataset.time;renderBook().then(()=>$('#fn')?.focus());return}});
+
+/* ---------- mis citas ---------- */
+async function renderMine(){
+  const el=$('#v-mine');el.innerHTML='<div class="step"><p class="small">Cargando sus citas…</p></div>';
+  let list=[];try{list=await Store.mine()}catch(e){el.innerHTML='<div class="step"><p class="err">No se pudieron cargar sus citas.</p></div>';return}
+  const today=ymd(new Date());list.sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
+  const up=list.filter(b=>b.date>=today),past=list.filter(b=>b.date<today);
+  const card=b=>`<div class="bk"><div class="t">${esc(h12(b.time))}</div><div><div class="who">${esc(SERV[b.serv]?.n)}<span class="st ${esc(b.status)}">${esc(b.status)}</span></div><div>${esc(longDate(b.date))} · ${esc(b.pName)}</div><div class="small">${esc(b.prName||'Cualquier sacerdote')}</div></div>${b.date>=today&&b.status!=='cancelada'&&b.status!=='completada'?`<div class="acts">${gbtn(b,false)}<button data-cancel="${esc(b.id)}">Cancelar cita</button></div>`:''}</div>`;
+  el.innerHTML=`<div class="step"><h2>Mis citas</h2>${up.length?up.map(card).join(''):'<p>No tiene citas próximas.</p>'}${past.length?`<h3 class="dh">Anteriores</h3>${past.map(card).join('')}`:''}</div>`;
+  el.querySelectorAll('[data-cancel]').forEach(bt=>bt.onclick=async()=>{
+    if(bt.dataset.sure!=='1'){bt.dataset.sure='1';bt.textContent='Toque otra vez para cancelar';return}
+    bt.disabled=true;const b=list.find(x=>x.id===bt.dataset.cancel);
+    try{await Store.status(b,'cancelada')}catch(e){}
+    renderMine()})}
+
+/* ---------- panel parroquial ---------- */
+const parOpts=sel=>cat.dioceses.map(d=>{const ps=cat.parishes.filter(p=>p.d===d.id);return ps.length?`<optgroup label="${esc(d.name)}">${ps.map(p=>`<option value="${esc(p.id)}" ${p.id===sel?'selected':''}>${esc(p.town)} · ${esc(p.name)}</option>`).join('')}</optgroup>`:''}).join('');
+function renderAuth(el){
+  const m=auth.msg?`<p class="err" role="alert">${esc(auth.msg)}</p>`:'';
+  const head=`<h2>Panel Parroquial</h2><p class="small" style="margin:6px 0 0">Para sacerdotes, diáconos y secretarios/as parroquiales: aquí se manejan las citas, los horarios y los días libres de la parroquia.</p>`;
+  if(auth.scr==='login')el.innerHTML=`<form class="step" id="aLogin">${head}<h3 class="dh">Entrar</h3>
+    <label class="f" for="lgMail">CORREO ELECTRÓNICO</label><input type="email" id="lgMail" autocomplete="email" required>
+    <label class="f" for="lgPass">CONTRASEÑA</label><input type="password" id="lgPass" autocomplete="current-password" required>${m}
+    <div class="row"><button class="btn" type="submit">Entrar</button></div>
+    <div class="row"><button class="btn ghost" type="button" data-scr="reg">Crear cuenta</button><button class="link" type="button" data-scr="forgot">Olvidé mi contraseña</button></div></form>`;
+  if(auth.scr==='reg')el.innerHTML=`<form class="step" id="aReg">${head}<h3 class="dh">Crear cuenta</h3>
+    <label class="f" for="rgName">NOMBRE COMPLETO</label><input type="text" id="rgName" autocomplete="name" required>
+    <label class="f" for="rgTel">TELÉFONO</label><input type="tel" id="rgTel" inputmode="tel" autocomplete="tel" required>
+    <label class="f" for="rgMail">CORREO ELECTRÓNICO</label><input type="email" id="rgMail" autocomplete="email" required>
+    <label class="f" for="rgRol">SOY</label><select id="rgRol"><option>Sacerdote</option><option>Diácono</option><option>Secretario/a parroquial</option></select>
+    <label class="f" for="rgPar">PARROQUIA</label><select id="rgPar">${parOpts('')}</select>
+    <label class="f" for="rgPass">CONTRASEÑA <span class="small">6 o más caracteres.</span></label><input type="password" id="rgPass" autocomplete="new-password" minlength="6" required>
+    <label class="f" for="rgInv">CÓDIGO DE INVITACIÓN <span class="small">Se lo da el Administrador.</span></label><input type="text" id="rgInv" autocomplete="off" style="text-transform:uppercase;letter-spacing:2px" required>${m}
+    <div class="row"><button class="btn" type="submit">Crear cuenta y recibir mi PIN</button></div>
+    <div class="row"><button class="btn ghost" type="button" data-scr="login">Ya tengo cuenta</button></div></form>`;
+  if(auth.scr==='forgot')el.innerHTML=`<form class="step" id="aForgot">${head}<h3 class="dh">Cambiar mi contraseña</h3>
+    <p class="small" style="margin:0">Escriba el correo con el que creó su cuenta. Le enviaremos un enlace para escoger una contraseña nueva.</p>
+    <label class="f" for="rsMail">CORREO ELECTRÓNICO</label><input type="email" id="rsMail" autocomplete="email" required>${m}
+    ${auth.sent?`<div class="note"><b>¡Enviado!</b> Si ese correo tiene cuenta, en unos minutos le llegará el mensaje. Abra el enlace, escriba su contraseña nueva y vuelva aquí a entrar. Si no llega, busque en Spam o Promociones.</div>`:''}
+    <div class="row"><button class="btn" type="submit">Enviarme el enlace</button></div>
+    <div class="row"><button class="btn ghost" type="button" data-scr="login">Volver a entrar</button></div></form>`;
+  if(auth.scr==='pin')el.innerHTML=`<form class="step" id="aPin"><h2>Hola, ${esc(me.name)}</h2><p class="small" style="margin:6px 0 0">${esc(me.rol)} · ${esc(par(me.p)?.name||'')}${par(me.p)?' · '+esc(par(me.p).town):''}</p>
+    ${auth.newPin?`<div class="pinbox"><span>Su PIN único es</span><b>${esc(auth.newPin)}</b><span>Guárdelo: lo usará cada vez que abra el Panel Parroquial.</span></div>`:''}
+    <label class="f" for="pin">MI PIN</label><input type="password" id="pin" inputmode="numeric" maxlength="6" autocomplete="off" style="letter-spacing:6px;font-size:22px" required>${m}
+    <div class="row"><button class="btn" type="submit">Abrir el panel</button></div>
+    <p class="small">¿Olvidó su PIN? Cierre sesión y entre con su correo y contraseña: se lo mostraremos.</p>
+    <div class="row"><button class="btn ghost" type="button" data-out>Cerrar sesión</button></div></form>`;
+  el.querySelectorAll('[data-scr]').forEach(b=>b.onclick=()=>{auth.scr=b.dataset.scr;auth.msg='';auth.sent=false;renderAdmin()});
+  el.querySelectorAll('[data-out]').forEach(b=>b.onclick=logout);
+  const busy=f=>{const b=f.querySelector('[type=submit]');b.disabled=true;b.textContent='Un momento…'};
+  const v=id=>($(id)?.value||'').trim();
+  const fl=$('#aLogin');if(fl)fl.onsubmit=async e=>{e.preventDefault();busy(fl);
+    try{me=await Auth.login(v('#lgMail').toLowerCase(),$('#lgPass').value)}catch(er){auth.msg=er.message||'No se pudo entrar.';return renderAdmin()}
+    auth.newPin=me.pin;auth.msg='';auth.scr='pin';sesSet({key:me.key,pin:false});renderAdmin()};
+  const ff=$('#aForgot');if(ff)ff.onsubmit=async e=>{e.preventDefault();busy(ff);
+    try{await Auth.forgot(v('#rsMail').toLowerCase());auth.sent=true;auth.msg=''}catch(er){auth.sent=false;auth.msg=er.message&&er.message.startsWith('En el')?er.message:'No se pudo enviar. Revise el correo.'}
+    renderAdmin()};
+  const fr=$('#aReg');if(fr)fr.onsubmit=async e=>{e.preventDefault();
+    const d={name:v('#rgName'),tel:v('#rgTel'),mail:v('#rgMail').toLowerCase(),rol:v('#rgRol'),p:v('#rgPar'),inv:v('#rgInv').toUpperCase()},pass=$('#rgPass').value;
+    if(!d.name||d.tel.replace(/\D/g,'').length<7||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.mail)){auth.msg='Revise el nombre, el teléfono y el correo.';return renderAuthKeep()}
+    if(pass.length<6){auth.msg='La contraseña debe tener 6 o más caracteres.';return renderAuthKeep()}
+    busy(fr);
+    try{me=await Auth.register(d,pass)}catch(er){auth.msg=er.message||'No se pudo crear la cuenta.';if(/Ya existe/.test(auth.msg)){auth.scr='login';return renderAdmin()}return renderAuthKeep()}
+    auth.newPin=me.pin;auth.msg='';auth.scr='pin';sesSet({key:me.key,pin:false});renderAdmin()};
+  const fp=$('#aPin');if(fp)fp.onsubmit=e=>{e.preventDefault();
+    if(v('#pin')!==me.pin){auth.msg='El PIN no es correcto.';return renderAdmin()}
+    auth.msg='';auth.newPin='';auth.scr='ok';sesSet({key:me.key,pin:true});startWatch();adm.p=isCoord()?null:me.p;adm.tab='citas';renderAdmin()}}
+function renderAuthKeep(){const keep={};document.querySelectorAll('#aReg input,#aReg select').forEach(i=>{if(i.type!=='password')keep[i.id]=i.value});renderAdmin();Object.entries(keep).forEach(([k,x])=>{const i=document.getElementById(k);if(i)i.value=x})}
+async function logout(){stopWatch();me=null;sesSet(null);auth={scr:'login',msg:'',newPin:''};adm.p=null;renderAdmin();await Auth.logout()}
+
+async function renderAdmin(){
+  const el=$('#v-admin');
+  if(!me||auth.scr!=='ok')return renderAuth(el);
+  const bar=`<div class="who-bar"><span>${esc(me.name)} · <span class="small">${esc(me.rol)}</span></span><button class="link" data-out>Cerrar sesión</button></div>`;
+  if(!adm.p){
+    el.innerHTML=`${bar}<div class="step"><h2>Panel Parroquial</h2><p>Escoja la parroquia.</p>
+      <label class="f" for="ap">PARROQUIA</label><select id="ap"><option value="">—</option>${parOpts('')}</select>
+      <div class="row"><button class="btn ghost" id="goDio">Diócesis, parroquias y cuentas</button></div></div>`;
+    el.querySelectorAll('[data-out]').forEach(b=>b.onclick=logout);
+    $('#ap').onchange=e=>{adm.p=e.target.value||null;adm.tab='citas';renderAdmin()};
+    $('#goDio').onclick=()=>{adm.p='__dio';renderAdmin()};return}
+  if(adm.p==='__dio'&&isCoord()){renderDio(el);el.insertAdjacentHTML('afterbegin',bar);el.querySelectorAll('[data-out]').forEach(b=>b.onclick=logout);return}
+  const p=par(adm.p)||par(me.p);if(!p){adm.p=null;return renderAdmin()}
+  el.innerHTML=`${bar}<div class="step"><div class="done"><h2>${esc(p.town)}</h2>${isCoord()?'<button class="link" id="chg">Cambiar parroquia</button>':''}</div><p class="small" style="margin:4px 0 0">${esc(p.name)}</p>
+    <div class="sub">${[['citas','Citas'],['datos','Datos'],['horario','Horarios'],['libres','Días libres']].map(([k,n])=>`<button data-t="${k}" aria-pressed="${adm.tab===k}">${n}</button>`).join('')}</div><div id="ab"></div></div>`;
+  el.querySelectorAll('[data-out]').forEach(b=>b.onclick=logout);
+  if($('#chg'))$('#chg').onclick=()=>{adm.p=null;renderAdmin()};
+  el.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{adm.tab=b.dataset.t;renderAdmin()});
+  const ab=$('#ab');
+  if(adm.tab==='citas')return adminCitas(ab,p);
+  if(adm.tab==='datos')return adminDatos(ab,p);
+  if(adm.tab==='libres')return adminLibres(ab,p);
+  adminHorario(ab,p)}
+
+function avisosCard(p){
+  if(!me||me.p!==p.id)return'';
+  const perm=('Notification' in window)?Notification.permission:'na';
+  const pri=p.priests;
+  return`<details class="avisos" ${me.prId?'':'open'}><summary>Avisos de citas nuevas<span class="small">${me.notify===false?'Apagados':'Encendidos'}</span></summary>
+    <label class="f" for="avWho">¿QUIÉN ES USTED EN LA LISTA DE LA PARROQUIA?</label>
+    <select id="avWho"><option value="all" ${!me.prId||me.prId==='all'?'selected':''}>Avisarme de todas las citas de la parroquia</option>${pri.map(x=>`<option value="${esc(x.id)}" ${me.prId===x.id?'selected':''}>${esc(prDisp(x.name))}: solo mis citas y las de “cualquiera”</option>`).join('')}</select>
+    <div class="row"><button class="btn ghost" type="button" id="avOn">${me.notify===false?'Encender avisos':'Apagar avisos'}</button>${Push.ok()&&perm!=='denied'?`<button class="btn ghost" type="button" id="avPush">${perm==='granted'&&(me.tokens||[]).length?'Volver a activar en este celular':'Recibir avisos en este celular'}</button>`:''}</div>
+    <p class="small">${Push.ok()?(perm==='granted'&&(me.tokens||[]).length?'Este celular recibe los avisos aunque la app esté cerrada. ':'Toque “Recibir avisos en este celular” para que le lleguen aunque la app esté cerrada. En iPhone, primero instale la app en la pantalla de inicio. '):(perm==='denied'?'Este celular bloqueó los avisos: actívelos en los ajustes del navegador. ':'')}Con el panel abierto, cada cita nueva sale también como aviso abajo y con un número en la pestaña.</p>
+    <p class="err" id="avErr" role="alert"></p></details>`}
+function bindAvisos(ab,p){
+  const w=ab.querySelector('#avWho');if(!w)return;
+  const put=async f=>{try{await Staff.prefs(f)}catch(e){$('#avErr').textContent='No se pudo guardar.'}};
+  w.onchange=()=>put({prId:w.value});
+  $('#avOn').onclick=async()=>{await put({notify:me.notify===false});adminCitas(ab,p)};
+  const ph=$('#avPush');if(ph)ph.onclick=async()=>{ph.disabled=true;ph.textContent='Activando…';try{await Push.enable();adminCitas(ab,p)}catch(e){$('#avErr').textContent=e.message||'No se pudo activar.';ph.disabled=false;ph.textContent='Recibir avisos en este celular'}};
+}
+
+async function adminCitas(ab,p){
+  ab.innerHTML=avisosCard(p)+`<div class="row" style="margin-top:${me&&me.p===p.id?'14px':'0'}"><label for="af" class="small">Desde</label><input type="date" id="af" value="${esc(adm.from)}" style="width:auto;padding:9px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);min-height:44px"><button class="btn ghost" id="rf">Actualizar</button></div><div id="al"><p class="small">Cargando citas…</p></div>`;
+  bindAvisos(ab,p);
+  $('#af').onchange=e=>{adm.from=e.target.value||ymd(new Date());adminCitas(ab,p)};$('#rf').onclick=()=>adminCitas(ab,p);
+  let list=[];try{list=await Store.parish(p.id)}catch(e){$('#al').innerHTML='<p class="err">No se pudieron cargar las citas.</p>';return}
+  list=list.filter(b=>b.date>=adm.from).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
+  if(!list.length){$('#al').innerHTML='<p>No hay citas desde esa fecha.</p>';return}
+  let h='',last='';
+  for(const b of list){
+    if(b.date!==last){h+=`<h3 class="dh">${esc(longDate(b.date))}</h3>`;last=b.date}
+    const u=b.unc;
+    h+=`<div class="bk"><div class="t">${esc(h12(b.time))}</div><div><div class="who">${esc(SERV[b.serv]?.n)}<span class="st ${esc(b.status)}">${esc(b.status)}</span></div>
+      <div>${esc(b.name)} · <a href="${esc(telHref(b.phone))}" style="white-space:nowrap">${esc(b.phone)}</a></div>${b.email?`<div class="small" style="overflow-wrap:anywhere">${esc(b.email)}</div>`:''}
+      ${u?`<div>Enfermo: <b>${esc(u.who)}</b> · ${esc(u.place)}</div><div class="small">${esc(u.addr)}</div>`:''}
+      ${b.note?`<div class="small">“${esc(b.note)}”</div>`:''}
+      <div class="small">${esc(b.prName||'Cualquier sacerdote')}</div></div>
+      ${b.status==='cancelada'||b.status==='completada'?'':`<div class="acts">${b.status==='pendiente'?`<button data-a="confirmada" data-id="${esc(b.id)}">Confirmar</button>`:''}<button data-a="completada" data-id="${esc(b.id)}">Marcar atendida</button><button data-a="cancelada" data-id="${esc(b.id)}">Cancelar</button>${gbtn(b,true)}</div>`}</div>`}
+  $('#al').innerHTML=h;
+  $('#al').querySelectorAll('[data-a]').forEach(bt=>bt.onclick=async()=>{bt.disabled=true;try{await Store.status(list.find(x=>x.id===bt.dataset.id),bt.dataset.a)}catch(e){}adminCitas(ab,p)})}
+
+function adminDatos(ab,p){
+  ab.innerHTML=`<label class="f" for="dn">Nombre de la parroquia</label><input type="text" id="dn" value="${esc(p.name)}">
+    <label class="f" for="dt">Pueblo</label><input type="text" id="dt" value="${esc(p.town)}">
+    <label class="f" for="dp">Teléfono de la parroquia <span class="small">Sale en el botón “Llamar a la parroquia” de Unción de los Enfermos.</span></label><input type="tel" id="dp" value="${esc(p.phone)}" placeholder="787-000-0000">
+    <label class="f" for="dd">Dirección</label><input type="text" id="dd" value="${esc(p.addr)}">
+    <label class="f" for="pk">Sacerdotes y diáconos</label><div class="sub" style="margin:8px 0 0" id="pk" role="group" aria-label="Tipo"><button type="button" data-k="pbro" aria-pressed="true">Sacerdote</button><button type="button" data-k="dia" aria-pressed="false">Diácono</button></div><div class="row" style="margin-top:6px"><span class="pfx"><span id="pfx">Pbro.</span><input type="text" id="pn" placeholder="Juan Pérez"></span><button class="btn ghost" id="pa">Añadir</button></div>
+    <div class="pl">${p.priests.map(x=>`<span>${esc(x.name)}<button data-rm="${esc(x.id)}" aria-label="Quitar ${esc(x.name)}">×</button></span>`).join('')||'<span class="small" style="background:none">Sin sacerdotes ni diáconos todavía.</span>'}</div>
+    <div class="err" id="derr" role="alert"></div><div class="row"><button class="btn" id="ds">Guardar cambios</button></div>`;
+  const keep=()=>{p.name=$('#dn').value.trim()||p.name;p.town=$('#dt').value.trim()||p.town;p.phone=$('#dp').value.trim();p.addr=$('#dd').value.trim()};
+  let kind='pbro';
+  ab.querySelectorAll('#pk [data-k]').forEach(b=>b.onclick=()=>{kind=b.dataset.k;ab.querySelectorAll('#pk [data-k]').forEach(x=>x.setAttribute('aria-pressed',x===b));$('#pfx').textContent=kind==='dia'?'Diác.':'Pbro.';$('#pn').focus()});
+  $('#pa').onclick=()=>{const n=pbro($('#pn').value,kind);if(!n)return;keep();p.priests.push({id:'pr'+rid(),name:n,k:kind});adminDatos(ab,p)};
+  ab.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{keep();p.priests=p.priests.filter(x=>x.id!==b.dataset.rm);(p.hours||[]).forEach(h=>{if(h.pr===b.dataset.rm)h.pr=''});p.blocks=(p.blocks||[]).filter(x=>x.pr!==b.dataset.rm);adminDatos(ab,p)});
+  $('#ds').onclick=()=>{keep();save($('#ds'),$('#derr'),{pid:p.id})}}
+
+function adminHorario(ab,p){
+  if(!p.hours||!p.hours.length)p.hours=plain(DEF_HOURS);
+  const pri=p.priests;
+  ab.innerHTML=`<p class="note" style="margin-top:0">Los sábados desde las 12:00 del mediodía y todo el domingo no se reciben citas. Las horas que caigan en ese tiempo no aparecerán para reservar.</p><p class="small" style="margin:10px 0 0">Cada fila es un horario de atención. Si dos sacerdotes confiesan a la vez, añada una fila para cada uno.</p>
+    <table class="hr"><thead><tr><th>Servicio</th><th>Días</th><th>Desde</th><th>Hasta</th><th>Cada (min)</th><th>Sacerdote</th><th></th></tr></thead><tbody>
+    ${p.hours.map((h,i)=>`<tr data-i="${i}"><td data-l="Servicio"><select data-k="s">${Object.entries(SERV).map(([k,v])=>`<option value="${k}" ${h.s===k?'selected':''}>${v.n}</option>`).join('')}</select></td>
+      <td data-l="Días"><div class="dk">${[1,2,3,4,5,6].map(d=>`<label title="${DOW[d]}"><input type="checkbox" data-day="${d}" ${h.days.includes(d)?'checked':''}>${DOWL[d]}</label>`).join('')}</div></td>
+      <td data-l="Desde"><input type="time" data-k="a" value="${esc(h.a)}"></td><td data-l="Hasta"><input type="time" data-k="b" value="${esc(h.b)}"></td>
+      <td data-l="Cada cuántos minutos"><input type="number" data-k="m" min="5" max="240" step="5" value="${esc(h.m)}" style="width:90px"></td>
+      <td data-l="Sacerdote"><select data-k="pr"><option value="">Cualquiera</option>${pri.map(x=>`<option value="${esc(x.id)}" ${h.pr===x.id?'selected':''}>${esc(x.name)}</option>`).join('')}</select></td>
+      <td><button class="link" data-del="${i}" style="color:var(--red)">Quitar</button></td></tr>`).join('')}</tbody></table>
+    <div class="err" id="herr" role="alert"></div>
+    <div class="row"><button class="btn ghost" id="hadd">Añadir horario</button><button class="btn" id="hs">Guardar horarios</button></div>`;
+  const read=()=>ab.querySelectorAll('tr[data-i]').forEach(tr=>{const h=p.hours[+tr.dataset.i];
+    tr.querySelectorAll('[data-k]').forEach(x=>h[x.dataset.k]=x.dataset.k==='m'?+x.value:x.value);
+    h.days=[...tr.querySelectorAll('[data-day]')].filter(x=>x.checked).map(x=>+x.dataset.day)});
+  $('#hadd').onclick=()=>{read();p.hours.push({s:'conf',days:[6],a:'09:00',b:'11:00',m:15,pr:''});adminHorario(ab,p)};
+  ab.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{read();p.hours.splice(+b.dataset.del,1);adminHorario(ab,p)});
+  $('#hs').onclick=()=>{read();if(p.hours.some(h=>!h.days.length||!h.a||!h.b||h.a>=h.b)){$('#herr').textContent='Revise las filas: cada una necesita al menos un día y una hora final después de la inicial.';return}save($('#hs'),$('#herr'),{pid:p.id})}}
+
+function adminLibres(ab,p){
+  p.blocks=p.blocks||[];const today=ymd(new Date());
+  const prN=id=>id?(p.priests.find(x=>x.id===id)?.name||'Sacerdote'):'Toda la parroquia';
+  const list=p.blocks.filter(b=>b.to>=today).sort((a,b)=>a.from.localeCompare(b.from));
+  const rng=b=>b.from===b.to?longDate(b.from):longDate(b.from)+' al '+longDate(b.to);
+  ab.innerHTML=`<p class="small" style="margin:0">Bloquee los días en que un sacerdote no va a atender, por vacaciones, retiro o viaje. Esos días no se podrán reservar citas con él. Si escoge “Toda la parroquia”, nadie podrá reservar esos días.</p>
+    <label class="f" for="lp">SACERDOTE</label><select id="lp"><option value="">Toda la parroquia</option>${p.priests.map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('')}</select>
+    <div class="row" style="margin-top:0"><label class="f" style="flex:1 1 160px">DESDE<input type="date" id="lf" min="${today}" value="${today}"></label><label class="f" style="flex:1 1 160px">HASTA<input type="date" id="lt" min="${today}" value="${today}"></label></div>
+    <label class="f" for="lm">MOTIVO <span class="small">Opcional. Solo lo ve la parroquia.</span></label><input type="text" id="lm" maxlength="80" placeholder="Ej.: Retiro espiritual">
+    <div class="err" id="lerr" role="alert"></div>
+    <div class="row"><button class="btn" id="ladd">Bloquear días</button></div>
+    <h3 class="dh">Días bloqueados</h3>
+    ${list.length?list.map(b=>`<div class="bk" style="grid-template-columns:1fr auto"><div><div class="who">${esc(prN(b.pr))}</div><div>${esc(rng(b))}</div>${b.why?`<div class="small">${esc(b.why)}</div>`:''}</div><div class="acts" style="grid-column:auto"><button data-unb="${esc(b.id)}">Desbloquear</button></div></div>`).join(''):'<p>No hay días bloqueados.</p>'}`;
+  ab.querySelectorAll('input[type=date]').forEach(i=>{i.style.cssText='width:100%;padding:11px 13px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);min-height:44px;margin-top:6px;font-weight:400'});
+  $('#lf').onchange=()=>{if($('#lt').value<$('#lf').value)$('#lt').value=$('#lf').value};
+  $('#ladd').onclick=()=>{const from=$('#lf').value,to=$('#lt').value;
+    if(!from||!to||to<from){$('#lerr').textContent='Revise las fechas: “Hasta” no puede ser antes de “Desde”.';return}
+    p.blocks.push({id:'b'+rid(),pr:$('#lp').value,from,to,why:$('#lm').value.trim()});
+    p.blocks=p.blocks.filter(b=>b.to>=today);
+    save($('#ladd'),$('#lerr'),{pid:p.id}).then(()=>adminLibres(ab,p))};
+  ab.querySelectorAll('[data-unb]').forEach(b=>b.onclick=()=>{p.blocks=p.blocks.filter(x=>x.id!==b.dataset.unb);save(b,$('#lerr'),{pid:p.id}).then(()=>adminLibres(ab,p))})}
+
+function renderDio(el){
+  el.innerHTML=`<div class="step"><div class="done"><h2>Diócesis y parroquias</h2><button class="link" id="bk">Volver</button></div>
+    <p class="small">Active una diócesis cuando sus parroquias estén listas para recibir citas. Las inactivas no aparecen en Reservar.</p>
+    ${cat.dioceses.map(d=>`<div class="bk" style="grid-template-columns:1fr auto"><div><div class="who">${esc(d.name)}</div><div class="small">${cat.parishes.filter(p=>p.d===d.id).length} parroquias</div></div><div class="acts" style="grid-column:auto"><button data-tog="${esc(d.id)}">${d.active?'Desactivar':'Activar'}</button></div></div>`).join('')}
+    <h3 class="dh">Código de invitación</h3><p class="small">Los sacerdotes, diáconos y secretarios/as lo necesitan para crear su cuenta. Por seguridad no se muestra el código actual: escriba uno nuevo para cambiarlo.</p>
+    <div class="row" style="margin-top:6px"><input type="text" id="inv" value="${live?'':esc(invite())}" placeholder="${live?'Escriba el código nuevo':''}" style="flex:1;text-transform:uppercase;letter-spacing:2px"><button class="btn ghost" id="invb">Guardar código</button></div>
+    <h3 class="dh">Cuentas</h3><div id="accs"><p class="small">Cargando cuentas…</p></div>
+    <h3 class="dh">Añadir diócesis</h3><div class="row" style="margin-top:6px"><input type="text" id="nd" placeholder="Ej.: Diócesis de Mayagüez" style="flex:1"><button class="btn ghost" id="ndb">Añadir</button></div>
+    <h3 class="dh">Añadir parroquia</h3>
+    <label class="f" for="npd">Diócesis</label><select id="npd">${cat.dioceses.map(d=>`<option value="${esc(d.id)}">${esc(d.name)}</option>`).join('')}</select>
+    <label class="f" for="npt">Pueblo</label><input type="text" id="npt">
+    <label class="f" for="npn">Nombre de la parroquia</label><input type="text" id="npn">
+    <div class="err" id="nerr" role="alert"></div><div class="row"><button class="btn" id="npb">Añadir parroquia</button></div></div>`;
+  $('#bk').onclick=()=>{adm.p=null;renderAdmin()};
+  $('#invb').onclick=()=>{const c=$('#inv').value.trim().toUpperCase();if(c.length<4){$('#nerr').textContent='El código debe tener 4 o más caracteres.';return}cat.invite=c;save($('#invb'),$('#nerr'),'invite')};
+  Staff.list().then(list=>{const box=$('#accs');if(!box)return;list.sort((a,b)=>a.name.localeCompare(b.name,'es'));
+    box.innerHTML=(live?'<p class="small">Al borrar una cuenta aquí, la persona pierde el acceso al panel. Para borrarla del todo, elimínela también en Firebase → Authentication.</p>':'')+(list.length?list.map(a=>`<div class="bk" style="grid-template-columns:1fr auto"><div><div class="who">${esc(a.name)}</div><div class="small">${esc(a.rol)} · ${esc(par(a.p)?.town||'')} · ${esc(a.mail)} · ${esc(a.tel)}</div></div><div class="acts" style="grid-column:auto">${a.key===me.key?'<span class="small">Usted</span>':`<button data-acc="${esc(a.key)}">Borrar cuenta</button>`}</div></div>`).join(''):'<p>No hay cuentas.</p>');
+    box.querySelectorAll('[data-acc]').forEach(b=>b.onclick=async()=>{if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Toque otra vez para borrar';return}b.disabled=true;try{await Staff.del(b.dataset.acc)}catch(e){}renderAdmin()})}).catch(()=>{const box=$('#accs');if(box)box.innerHTML='<p class="err">No se pudieron cargar las cuentas.</p>'});
+  el.querySelectorAll('[data-tog]').forEach(b=>b.onclick=()=>{const d=dioc(b.dataset.tog);d.active=!d.active;save(b,$('#nerr'),'dio').then(()=>renderAdmin())});
+  $('#ndb').onclick=()=>{const n=$('#nd').value.trim();if(!n)return;cat.dioceses.push({id:'d'+rid(),name:n,active:false});save($('#ndb'),$('#nerr'),'dio').then(()=>renderAdmin())};
+  $('#npb').onclick=()=>{const t=$('#npt').value.trim(),n=$('#npn').value.trim();if(!t||!n){$('#nerr').textContent='Escriba el pueblo y el nombre.';return}
+    const nid='p'+rid();cat.parishes.push({id:nid,d:$('#npd').value,name:/^(Catedral|Santuario|Parroquia)\b/i.test(n)?n:'Parroquia '+n,town:t,phone:'',addr:'',priests:[],hours:null});save($('#npb'),$('#nerr'),{pid:nid}).then(()=>renderAdmin())}}
+
+async function save(btn,err,scope){
+
+  const old=btn.textContent;btn.disabled=true;btn.textContent='Guardando…';if(err)err.textContent='';
+  try{await Store.saveCat(scope);btn.textContent='Guardado';setTimeout(()=>{btn.textContent=old;btn.disabled=false},1400)}
+  catch(e){if(err)err.textContent='No se pudo guardar. Verifique que tiene permiso de edición.';btn.textContent=old;btn.disabled=false}}
+
+/* ---------- navegación ---------- */
+/* ---------- avisos de citas nuevas ---------- */
+let watch={pid:null,timer:null,unsub:null,unread:0};
+const seenK=()=>'ecclesiapp:seen:'+(me?me.key:'');
+const seenGet=()=>{try{return new Set(JSON.parse(localStorage.getItem(seenK())||'[]'))}catch(e){return new Set()}};
+const seenSet=x=>{try{localStorage.setItem(seenK(),JSON.stringify([...x].slice(-500)))}catch(e){}};
+const forMe=sl=>!me.prId||me.prId==='all'||!sl.pr||sl.pr===me.prId;
+async function slotsOf(pid){
+  if(live)return docs(await T(fs.collection('slots').where('p','==',pid).get()));
+  return (lsGet().slots||[]).filter(x=>x.p===pid)}
+function handleSlots(list){
+  if(!me)return;const seen=seenGet(),first=!seen.size&&!localStorage.getItem(seenK()+':init');
+  const fresh=list.filter(x=>!seen.has(x.id)&&x.status==='pendiente');
+  fresh.forEach(x=>seen.add(x.id));seenSet(seen);
+  if(first){try{localStorage.setItem(seenK()+':init','1')}catch(e){}return}
+  const mine=fresh.filter(forMe);if(!mine.length||me.notify===false)return;
+  watch.unread+=mine.length;badge();
+  const x=mine[mine.length-1];
+  const txt=`${SERV[x.serv]?.n||'Cita'} · ${longDate(x.date)}, ${h12(x.time)}`;
+  toast(mine.length>1?`${mine.length} citas nuevas`:'Nueva cita',txt,x);
+}
+function startWatch(){
+  stopWatch();if(!me||auth.scr!=='ok')return;const pid=me.p;if(!pid||!par(pid))return;watch.pid=pid;
+  const poll=()=>slotsOf(pid).then(handleSlots).catch(()=>{});
+  if(live){try{watch.unsub=fs.collection('slots').where('p','==',pid).onSnapshot(q=>handleSlots(q.docs.map(d=>d.data())),()=>{});}catch(e){watch.unsub=null}}
+  poll();watch.timer=setInterval(poll,live&&watch.unsub?60000:8000)}
+function stopWatch(){if(watch.timer)clearInterval(watch.timer);try{watch.unsub&&watch.unsub()}catch(e){}watch={pid:null,timer:null,unsub:null,unread:0};badge()}
+function badge(){const b=document.querySelector('.tabs [data-v=admin]');let d=b.querySelector('.bdg');
+  if(watch.unread>0){if(!d){d=document.createElement('span');d.className='bdg';b.appendChild(d)}d.textContent=watch.unread>9?'9+':String(watch.unread)}else if(d)d.remove()}
+function toast(t,body,x){const el=$('#toast');el.innerHTML=`<div><b>${esc(t)}</b><span>${esc(body)}</span></div><button class="btn" id="tView">Ver</button><button class="link" id="tX" aria-label="Cerrar">×</button>`;el.hidden=false;
+  $('#tView').onclick=()=>{el.hidden=true;watch.unread=0;badge();adm.p=me.p;adm.tab='citas';adm.from=x.date<adm.from?x.date:adm.from;show('admin')};
+  $('#tX').onclick=()=>{el.hidden=true};clearTimeout(toast.t);toast.t=setTimeout(()=>{el.hidden=true},15000)}
+
+function show(v){view=v;if(v==='admin'){watch.unread=0;badge()}document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===v));
+  document.querySelectorAll('.view').forEach(s=>s.hidden=s.id!=='v-'+v);
+  if(v==='book')renderBook();if(v==='mine')renderMine();if(v==='admin')renderAdmin()}
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>show(b.dataset.v));
+
+function setMode(){$('#mode').textContent=live?'':'Modo de demostración: las reservas se guardan solo en este dispositivo.';$('#mode').style.display=live?'none':''}
+
+renderBook();setMode();
+(async()=>{
+  const cfg=self.FIREBASE_CONFIG;
+  if(cfg&&window.firebase){
+    try{
+      fb=firebase.initializeApp(cfg);fs=firebase.firestore();fauth=firebase.auth();
+      await new Promise(r=>{const un=fauth.onAuthStateChanged(()=>{un();r()})});
+      if(!fauth.currentUser)await T(fauth.signInAnonymously());
+      live=true;
+    }catch(e){live=false;console.warn('Firebase no disponible',e)}
+  }
+  try{const c=await Store.loadCat();if(c&&c.dioceses&&c.parishes)cat=c}catch(e){}
+  try{const a=await Auth.restore();const ss=sesGet();
+    if(a){me=a;const ok=ss&&ss.key===a.key&&ss.pin;auth.scr=ok?'ok':'pin';if(!ok)auth.newPin='';if(ok){adm.p=isCoord()?null:a.p;startWatch()}}}catch(e){}
+  setMode();show(view)})();
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>

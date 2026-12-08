@@ -1,0 +1,87 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function cuenta() {
+      return get(/databases/$(database)/documents/staff/$(request.auth.uid)).data;
+    }
+    function esPersonal() {
+      return request.auth != null
+        && exists(/databases/$(database)/documents/staff/$(request.auth.uid));
+    }
+    function esAdmin() {
+      return esPersonal() && cuenta().rol == 'Administrador';
+    }
+    // Personal de esa parroquia (o el Administrador)
+    function atiende(p) {
+      return esPersonal() && (cuenta().p == p || cuenta().rol == 'Administrador');
+    }
+
+    // Diócesis: todos las leen; solo el Administrador las cambia.
+    match /config/dioceses {
+      allow read: if true;
+      allow write: if esAdmin();
+    }
+    // Código de invitación: nadie lo lee desde la app; solo se compara al crear la cuenta.
+    match /config/invitacion {
+      allow read: if false;
+      allow write: if esAdmin();
+    }
+
+    // Datos de cada parroquia (teléfono, sacerdotes, horarios, días libres).
+    match /parishes/{pid} {
+      allow read: if true;
+      allow write: if atiende(pid);
+    }
+
+    // Cuentas del clero y del personal parroquial.
+    match /staff/{uid} {
+      allow read: if request.auth != null && (request.auth.uid == uid || esAdmin());
+      allow create: if request.auth != null
+        && !request.auth.token.firebase.sign_in_provider.matches('anonymous')
+        && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['name','tel','mail','rol','p','pin','invitacion','created'])
+        && request.resource.data.invitacion == get(/databases/$(database)/documents/config/invitacion).data.codigo
+        && request.resource.data.rol in ['Sacerdote','Diácono','Secretario/a parroquial']
+        && request.resource.data.pin is string && request.resource.data.pin.size() == 6
+        && request.resource.data.name is string && request.resource.data.name.size() <= 100
+        && request.resource.data.tel is string && request.resource.data.tel.size() <= 30
+        && request.resource.data.p is string
+        && request.resource.data.mail == request.auth.token.email;
+      // Cada persona solo cambia sus avisos; el Administrador puede cambiar o borrar cuentas.
+      allow update: if (request.auth != null && request.auth.uid == uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['prId','notify','tokens']))
+        || esAdmin();
+      allow delete: if esAdmin();
+    }
+
+    // Horas ocupadas: sin datos personales, todos las leen para ver qué horas quedan libres.
+    match /slots/{id} {
+      allow read: if true;
+      allow create: if request.auth != null
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.status == 'pendiente'
+        && request.resource.data.keys().hasOnly(['id','pd','p','date','time','pr','serv','status','created','uid']);
+      allow update: if request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+        && (atiende(resource.data.p)
+            || (request.auth != null && resource.data.uid == request.auth.uid && request.resource.data.status == 'cancelada'));
+      allow delete: if false;
+    }
+
+    // Citas con los datos de la persona: solo las ve quien la hizo y la parroquia.
+    match /bookings/{id} {
+      allow read: if request.auth != null
+        && (resource.data.uid == request.auth.uid || atiende(resource.data.p));
+      allow create: if request.auth != null
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.name is string && request.resource.data.name.size() <= 120
+        && request.resource.data.phone is string && request.resource.data.phone.size() <= 30;
+      allow update, delete: if false;
+    }
+
+    // Correos que envía la extensión "Trigger Email": solo los escribe el servidor.
+    match /mail/{id} {
+      allow read, write: if false;
+    }
+  }
+}
