@@ -799,11 +799,13 @@ async function renderBook(){
       <div class="row">${gbtn(b,false,'btn ghost gcb')}<button class="btn" id="again">Hacer otra reserva</button></div></div>`;
     $('#again').onclick=()=>{Object.assign(st,{s:null,pr:null,date:null,time:null,done:null});renderBook()};return}
   let h='';
-  // 1 diócesis
+  // 1 diócesis (si solo hay una activa, se escoge sola)
+  const actD=cat.dioceses.filter(d=>d.active);
+  if(actD.length===1)st.d=actD[0].id;
   if(!st.d){
     h+=`<div class="step">${stepHead(1,'Escoja su diócesis')}<div class="grid">${cat.dioceses.filter(d=>d.active).map(d=>`<button class="opt" data-d="${esc(d.id)}" ${d.active?'':'disabled'}><b>${esc(d.name)}</b>${d.active?`<span>${cat.parishes.filter(p=>p.d===d.id).length} parroquias</span>`:'<span class="tag">Próximamente</span>'}</button>`).join('')}</div></div>`;
     el.innerHTML=h;return}
-  h+=doneStep(1,'Diócesis',esc(dioc(st.d)?.name),'d');
+  h+=actD.length===1?`<div class="step">${stepHead(1,esc(dioc(st.d)?.name))}</div>`:doneStep(1,'Diócesis',esc(dioc(st.d)?.name),'d');
   // 2 parroquia
   if(!st.p){
     const q=st.q.trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
