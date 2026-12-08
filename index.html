@@ -427,7 +427,7 @@ body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}html{scroll-padding
 </header>
 
 <style>#mode{padding:8px 0}</style>
-<div class="wrap small" id="mode">Cargando…</div>
+<div class="wrap small" id="mode" style="display:none"></div>
 
 <style>
 main{padding-bottom:64px}
@@ -1138,7 +1138,7 @@ function show(v){view=v;if(v==='admin'){watch.unread=0;badge()}document.querySel
   if(v==='book')renderBook();if(v==='mine')renderMine();if(v==='admin')renderAdmin()}
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>show(b.dataset.v));
 
-function setMode(){$('#mode').textContent=live?'':'Modo de demostración: las reservas se guardan solo en este dispositivo.';$('#mode').style.display=live?'none':''}
+function setMode(){$('#mode').style.display='none';if(!live)console.info('EcclesiApp: modo de demostración (sin Firebase)')}
 
 renderBook();setMode();
 (async()=>{
