@@ -42,6 +42,20 @@ button{cursor:pointer}:focus-visible{outline:3px solid var(--gold);outline-offse
 .top .wrap>svg{flex:none}.lit{display:inline-flex;align-items:center;gap:6px;margin-top:6px;font-size:13px;line-height:1.35;background:rgb(255 255 255/.14);border-radius:12px;padding:3px 10px 3px 8px}.lit i{flex:none}
 .lit i{width:10px;height:10px;border-radius:50%;background:#fff;opacity:.9}
 </style>
+<style>
+/* Recuadro: toda la app dentro de una tarjeta con margen, sin tocar los bordes de la pantalla */
+html{background:#ebe6ee}
+body{background:transparent!important;padding:20px 16px 28px}
+.app{max-width:900px;margin:0 auto;background:var(--bg);border:1px solid var(--line);border-radius:24px;overflow:clip;box-shadow:0 12px 40px rgb(40 25 55/.12)}
+.app main{padding-bottom:40px}
+@media(max-width:700px){
+  body{padding:10px 10px calc(100px + env(safe-area-inset-bottom))!important}
+  .app{border-radius:18px}
+  .top .wrap{padding-top:14px!important}
+  .tabs{left:10px!important;right:10px!important;bottom:calc(10px + env(safe-area-inset-bottom))!important;border:1px solid var(--line)!important;border-radius:18px;padding:4px!important;box-shadow:0 6px 24px rgb(40 25 55/.16)!important}
+  .toast{bottom:calc(98px + env(safe-area-inset-bottom))!important}
+}
+</style>
 </head>
 <body>
 <script>
@@ -415,6 +429,7 @@ body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}html{scroll-padding
 .row .btn{flex:1 1 100%}
 }
 </style>
+<div class="app">
 <header class="top">
   <div class="wrap">
     <svg width="46" height="46" viewBox="0 0 100 100" aria-hidden="true"><defs><mask id="whd"><rect width="100" height="100" fill="#fff"/><rect x="28" y="52" width="15" height="13" rx="2" fill="#000"/><rect x="49" y="52" width="15" height="13" rx="2" fill="#000"/><rect x="28" y="71" width="15" height="13" rx="2" fill="#000"/></mask></defs><g fill="#ffffff"><path d="M48 18L82 44V93H14V44Z" mask="url(#whd)"/><rect x="45.5" y="1" width="5" height="19" rx="1"/><rect x="39.5" y="6" width="17" height="5" rx="1"/></g><circle cx="74" cy="76" r="19" fill="#e3b85c" style="stroke:var(--top)" stroke-width="5"/><path d="M65 76L71.5 82.5L83 70" fill="none" style="stroke:var(--top)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -490,6 +505,7 @@ dl.sum dt{color:var(--mute)}dl.sum dd{margin:0;font-weight:600}
   <section class="view" id="v-mine" hidden></section>
   <section class="view" id="v-admin" hidden></section>
 </main>
+</div>
 
 <style>
 .bk{border-top:1px solid var(--line);padding:14px 0;display:grid;grid-template-columns:118px 1fr;gap:4px 14px}
