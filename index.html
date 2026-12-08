@@ -889,8 +889,8 @@ async function renderMine(){
   let list=[];try{list=await Store.mine()}catch(e){el.innerHTML='<div class="step"><p class="err">No se pudieron cargar sus citas.</p></div>';return}
   const today=ymd(new Date());list.sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
   const up=list.filter(b=>b.date>=today),past=list.filter(b=>b.date<today);
-  const card=b=>`<div class="bk"><div class="t">${esc(h12(b.time))}</div><div><div class="who">${esc(SERV[b.serv]?.n)}<span class="st ${esc(b.status)}">${esc(b.status)}</span></div><div>${esc(longDate(b.date))} · ${esc(b.pName)}</div><div class="small">${esc(b.prName||'Cualquier sacerdote')}</div></div>${b.date>=today&&b.status!=='cancelada'&&b.status!=='completada'?`<div class="acts">${gbtn(b,false)}<button data-cancel="${esc(b.id)}">Cancelar cita</button></div>`:''}</div>`;
-  el.innerHTML=`<div class="step"><h2>Mis citas</h2>${up.length?up.map(card).join(''):'<p>No tiene citas próximas.</p>'}${past.length?`<h3 class="dh">Anteriores</h3>${past.map(card).join('')}`:''}</div>`;
+  const card=b=>`<div class="bk"><div class="t">${esc(h12(b.time))}</div><div><div class="who">${esc((SERV[b.serv]?.n||'').toUpperCase())}<span class="st ${esc(b.status)}">${esc(b.status)}</span></div><div>${esc(longDate(b.date))} · ${esc(b.pName)}</div><div class="small">${esc(b.prName||'Cualquier sacerdote')}</div></div>${b.date>=today&&b.status!=='cancelada'&&b.status!=='completada'?`<div class="acts">${gbtn(b,false)}<button data-cancel="${esc(b.id)}">Cancelar cita</button></div>`:''}</div>`;
+  el.innerHTML=`<div class="step"><h2>MIS CITAS</h2>${up.length?up.map(card).join(''):'<p>No tiene citas próximas.</p>'}${past.length?`<h3 class="dh">Anteriores</h3>${past.map(card).join('')}`:''}</div>`;
   el.querySelectorAll('[data-cancel]').forEach(bt=>bt.onclick=async()=>{
     if(bt.dataset.sure!=='1'){bt.dataset.sure='1';bt.textContent='Toque otra vez para cancelar';return}
     bt.disabled=true;const b=list.find(x=>x.id===bt.dataset.cancel);
