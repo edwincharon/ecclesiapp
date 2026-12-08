@@ -41,7 +41,7 @@ service cloud.firestore {
         && !request.auth.token.firebase.sign_in_provider.matches('anonymous')
         && request.auth.uid == uid
         && request.resource.data.keys().hasOnly(['name','tel','mail','rol','p','pin','invitacion','created'])
-        && request.resource.data.invitacion == get(/databases/$(database)/documents/config/invitacion).data.codigo
+        && request.resource.data.invitacion == get(/databases/$(database)/documents/config/invitacion).data.codigo.trim().upper()
         && request.resource.data.rol in ['Sacerdote','Diácono','Secretario/a parroquial']
         && request.resource.data.pin is string && request.resource.data.pin.size() == 6
         && request.resource.data.name is string && request.resource.data.name.size() <= 100

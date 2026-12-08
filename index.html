@@ -324,7 +324,7 @@ const Auth={
       catch(e){throw new Error(e&&e.code==='auth/email-already-in-use'?'Ya existe una cuenta con ese correo. Entre con su contraseña.':'No se pudo crear la cuenta. Revise el correo y la contraseña.')}
       const a={name:d.name,tel:d.tel,mail:d.mail,rol:d.rol,p:d.p,pin,invitacion:d.inv,created:Date.now()};
       try{await T(fs.doc('staff/'+cred.user.uid).set(a))}
-      catch(e){try{await cred.user.delete()}catch(x){}try{await fauth.signInAnonymously()}catch(x){}throw new Error('El código de invitación no es correcto.')}
+      catch(e){console.warn('staff',e);try{await cred.user.delete()}catch(x){}try{await fauth.signInAnonymously()}catch(x){}throw new Error(e&&e.code==='permission-denied'?'El código de invitación no es correcto.':'No se pudo guardar la cuenta ('+((e&&(e.code||e.message))||'error')+'). Intente de nuevo.')}
       return{key:cred.user.uid,...a}}
     if(d.inv!==invite())throw new Error('El código de invitación no es correcto.');
     const key=(await sha('mail:'+d.mail)).slice(0,32);
