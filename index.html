@@ -31,13 +31,369 @@ button{cursor:pointer}:focus-visible{outline:3px solid var(--gold);outline-offse
 .small{font-size:13.5px;color:var(--mute)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
+<style>
+/* Colores litúrgicos: --top encabezado, --vio acento */
+:root{--top:#4a2a6a;--topd:#2c1840}
+:root[data-lit=verde]{--top:#1f6040;--topd:#143d29;--vio:light-dark(#1f6040,#7fd3a5);--vio2:light-dark(#e7f3ec,#1b2b22)}
+:root[data-lit=rojo]{--top:#9e1b2f;--topd:#5e0f1c;--vio:light-dark(#9e1b2f,#ff8a98);--vio2:light-dark(#fbe9ec,#33181d)}
+:root[data-lit=blanco]{--top:#7d6114;--topd:#4a3a0c;--vio:light-dark(#7d6114,#e3c36a);--vio2:light-dark(#f8f1de,#2e2814)}
+:root[data-lit=rosado]{--top:#a8456a;--topd:#6a2a43;--vio:light-dark(#a8456a,#f3a3c0);--vio2:light-dark(#f9eaf0,#33202a)}
+.top .wrap>svg{flex:none}.lit{display:inline-flex;align-items:center;gap:6px;margin-top:6px;font-size:13px;line-height:1.35;background:rgb(255 255 255/.14);border-radius:12px;padding:3px 10px 3px 8px}.lit i{flex:none}
+.lit i{width:10px;height:10px;border-radius:50%;background:#fff;opacity:.9}
+</style>
 </head>
 <body>
+<script>
+/* Color litúrgico del día según el Ordo de la Conferencia Episcopal Puertorriqueña
+   (mismos datos que la página de la Liturgia de las Horas). Fuera de ese año, se calcula por el tiempo litúrgico. */
+(function(){
+const DATA={2026:`1129|D|I Domingo de Adviento|I
+1130|F|San Andrés, apóstol
+1201||Martes de la I Semana de Adviento
+1202||Miércoles de la I Semana de Adviento
+1203|M|San Francisco Javier, presbítero
+1204||Viernes de la I Semana de Adviento
+1204|m|San Juan Damasceno, presbítero y doctor de la Iglesia
+1205||Sábado de la I Semana de Adviento
+1206|D|II Domingo de Adviento|II
+1207|M|San Ambrosio, obispo y doctor de la Iglesia
+1208|S|La Inmaculada Concepción de la Bienaventurada Virgen María
+1209||Miércoles de la II Semana de Adviento
+1209|m|San Juan Diego Cuauhtlatoatzin
+1210||Jueves de la II Semana de Adviento
+1210|m|Nuestra Señora de Loreto
+1211||Viernes de la II Semana de Adviento
+1211|m|San Dámaso I, papa
+1212|F|Nuestra Señora de Guadalupe
+1213|D|III Domingo de Adviento «Gaudete»|III
+1214|M|San Juan de la Cruz, presbítero y doctor de la Iglesia
+1215||Martes de la III Semana de Adviento
+1216|M|La Expectación del Parto de la Bienaventurada Virgen María
+1217||Feria privilegiada de Adviento (17 de diciembre)
+1218||Feria privilegiada de Adviento (18 de diciembre)
+1219||Feria privilegiada de Adviento (19 de diciembre)
+1220|D|IV Domingo de Adviento|IV
+1221||Feria privilegiada de Adviento (21 de diciembre)
+1221|c|San Pedro Canisio, presbítero y doctor de la Iglesia
+1222||Feria privilegiada de Adviento (22 de diciembre)
+1223||Feria privilegiada de Adviento (23 de diciembre)
+1223|c|San Juan Cancio, presbítero
+1224||Feria privilegiada de Adviento (24 de diciembre)
+1225|S|La Natividad del Señor
+1226|F|San Esteban, protomártir
+1227|F|La Sagrada Familia de Jesús, María y José|I
+1228|F|Los Santos Inocentes, mártires
+1229||Día V de la Octava de Navidad
+1229|c|Santo Tomás Becket, obispo y mártir
+1230||Día VI de la Octava de Navidad
+1231||Día VII de la Octava de Navidad
+1231|c|San Silvestre I, papa`,
+2027:`0101|S|Santa María, Madre de Dios
+0102|M|Santos Basilio Magno y Gregorio Nacianceno, obispos y doctores
+0103|D|II Domingo de Navidad|II
+0106|S|La Epifanía del Señor
+0107|m|San Raimundo de Peñafort, presbítero
+0110|F|El Bautismo del Señor|III
+0111||Lunes de la I Semana del Tiempo Ordinario
+0113|m|San Hilario, obispo y doctor de la Iglesia
+0117|D|II Domingo del Tiempo Ordinario|II
+0120|m|San Fabián, papa y mártir
+0120|m|San Sebastián, mártir
+0121|M|Santa Inés, virgen y mártir
+0122|m|San Vicente, diácono y mártir
+0124|D|III Domingo del Tiempo Ordinario|III
+0125|F|La Conversión de san Pablo, apóstol
+0126|M|Santos Timoteo y Tito, obispos
+0128|M|Santo Tomás de Aquino, presbítero y doctor de la Iglesia
+0131|D|IV Domingo del Tiempo Ordinario|IV
+0202|F|La Presentación del Señor
+0203|m|San Blas, obispo y mártir
+0203|m|San Óscar, obispo
+0205|M|Santa Águeda, virgen y mártir
+0206|M|Santos Pablo Miki y compañeros, mártires
+0207|D|V Domingo del Tiempo Ordinario|I
+0208|m|San Jerónimo Emiliani
+0208|m|Santa Josefina Bakhita, virgen
+0210||Miércoles de Ceniza
+0211|c|Nuestra Señora de Lourdes
+0214|D|I Domingo de Cuaresma|I
+0217|c|Los Siete Santos Fundadores de los Servitas
+0221|D|II Domingo de Cuaresma|II
+0222|F|La Cátedra de san Pedro, apóstol
+0223|c|San Policarpo, obispo y mártir
+0227|c|San Gregorio de Narek, abad y doctor de la Iglesia
+0228|D|III Domingo de Cuaresma|III
+0304|c|San Casimiro
+0307|D|IV Domingo de Cuaresma «Laetare»|IV
+0308|c|San Juan de Dios, religioso
+0309|c|Santa Francisca Romana, religiosa
+0314|D|V Domingo de Cuaresma|I
+0317|c|San Patricio, obispo
+0318|c|San Cirilo de Jerusalén, obispo y doctor de la Iglesia
+0319|S|San José, esposo de la Bienaventurada Virgen María
+0321|D|Domingo de Ramos en la Pasión del Señor|II
+0322||Lunes Santo
+0323||Martes Santo
+0324||Miércoles Santo
+0325||Jueves Santo en la Cena del Señor
+0326||Viernes Santo en la Pasión del Señor
+0327||Sábado Santo
+0328|S|Domingo de Pascua de la Resurrección del Señor|I
+0329|S|Lunes de la Octava de Pascua
+0330|S|Martes de la Octava de Pascua
+0331|S|Miércoles de la Octava de Pascua
+0401|S|Jueves de la Octava de Pascua
+0402|S|Viernes de la Octava de Pascua
+0403|S|Sábado de la Octava de Pascua
+0404|D|II Domingo de Pascua o de la Divina Misericordia|II
+0405|S|La Anunciación del Señor
+0407|M|San Juan Bautista de La Salle, presbítero
+0411|D|III Domingo de Pascua|III
+0413|m|San Martín I, papa y mártir
+0418|D|IV Domingo de Pascua|IV
+0421|m|San Anselmo, obispo y doctor de la Iglesia
+0423|m|San Adalberto, obispo y mártir
+0423|m|San Jorge, mártir
+0424|m|San Fidel de Sigmaringa, presbítero y mártir
+0425|D|V Domingo de Pascua|I
+0428|m|San Luis María Grignion de Montfort, presbítero
+0428|m|San Pedro Chanel, presbítero y mártir
+0429|M|Santa Catalina de Siena, virgen y doctora de la Iglesia
+0430|m|San Pío V, papa
+0501|m|San José Obrero
+0502|D|VI Domingo de Pascua|II
+0503|F|Santos Felipe y Santiago, apóstoles
+0504|m|Beato Carlos Manuel Rodríguez
+0509|S|La Ascensión del Señor|III
+0510|m|San Juan de Ávila, presbítero y doctor de la Iglesia
+0512|m|Santos Nereo y Aquiles, mártires
+0512|m|San Pancracio, mártir
+0513|m|Nuestra Señora de Fátima
+0514|F|San Matías, apóstol
+0516|S|Domingo de Pentecostés|I
+0517|M|Bienaventurada Virgen María, Madre de la Iglesia
+0518|m|San Juan I, papa y mártir
+0520|F|Nuestro Señor Jesucristo, Sumo y Eterno Sacerdote
+0521|m|Santos Cristóbal Magallanes, presbítero, y compañeros, mártires
+0522|m|Santa Rita de Casia, religiosa
+0523|S|La Santísima Trinidad|IV
+0525|m|San Beda el Venerable, presbítero y doctor de la Iglesia
+0525|m|San Gregorio VII, papa
+0525|m|Santa María Magdalena de Pazzi, virgen
+0526|M|San Felipe Neri, presbítero
+0527|m|San Agustín de Canterbury, obispo
+0529|m|San Pablo VI, papa
+0530|S|El Cuerpo y la Sangre de Cristo|I
+0531|F|La Visitación de la Bienaventurada Virgen María
+0601|M|San Justino, mártir
+0602|m|Santos Marcelino y Pedro, mártires
+0603|M|Santos Carlos Luanga y compañeros, mártires
+0604|S|El Sagrado Corazón de Jesús
+0605|M|El Inmaculado Corazón de María
+0606|D|X Domingo del Tiempo Ordinario|II
+0611|M|San Bernabé, apóstol
+0613|D|XI Domingo del Tiempo Ordinario|III
+0619|m|San Romualdo, abad
+0620|D|XII Domingo del Tiempo Ordinario|IV
+0621|M|San Luis Gonzaga, religioso
+0622|m|San Paulino de Nola, obispo
+0622|m|Santos Juan Fisher, obispo, y Tomás Moro, mártires
+0624|S|El Nacimiento de san Juan Bautista
+0627|D|XIII Domingo del Tiempo Ordinario|I
+0628|M|San Ireneo, obispo, mártir y doctor de la Iglesia
+0629|S|Santos Pedro y Pablo, apóstoles
+0630|m|Santos Protomártires de la Iglesia de Roma
+0703|F|Santo Tomás, apóstol
+0704|D|XIV Domingo del Tiempo Ordinario|II
+0705|m|San Antonio María Zaccaria, presbítero
+0706|m|Santa María Goretti, virgen y mártir
+0709|m|Santos Agustín Zhao Rong, presbítero, y compañeros, mártires
+0711|D|XV Domingo del Tiempo Ordinario|III
+0713|m|San Enrique
+0714|m|San Camilo de Lelis, presbítero
+0715|M|San Buenaventura, obispo y doctor de la Iglesia
+0716|F|Nuestra Señora del Carmen
+0718|D|XVI Domingo del Tiempo Ordinario|IV
+0720|m|San Apolinar, obispo y mártir
+0721|m|San Lorenzo de Bríndisi, presbítero y doctor de la Iglesia
+0722|F|Santa María Magdalena
+0723|m|Santa Brígida, religiosa
+0724|m|San Chárbel Makhluf, presbítero
+0725|D|XVII Domingo del Tiempo Ordinario|I
+0726|M|Santos Joaquín y Ana, padres de la Virgen María
+0729|M|Santos Marta, María y Lázaro
+0730|m|San Pedro Crisólogo, obispo y doctor de la Iglesia
+0731|M|San Ignacio de Loyola, presbítero
+0801|D|XVIII Domingo del Tiempo Ordinario|II
+0802|m|San Eusebio de Vercelli, obispo
+0802|m|San Pedro Julián Eymard, presbítero
+0804|M|San Juan María Vianney, presbítero
+0805|m|La Dedicación de la Basílica de Santa María
+0806|F|La Transfiguración del Señor
+0807|m|San Cayetano, presbítero
+0807|m|Santos Sixto II, papa, y compañeros, mártires
+0808|D|XIX Domingo del Tiempo Ordinario|III
+0809|m|Santa Teresa Benedicta de la Cruz, virgen y mártir
+0810|F|San Lorenzo, diácono y mártir
+0811|M|Santa Clara, virgen
+0812|m|Santa Juana Francisca de Chantal, religiosa
+0813|m|Santos Ponciano, papa, e Hipólito, presbítero, mártires
+0814|M|San Maximiliano María Kolbe, presbítero y mártir
+0815|S|La Asunción de la Virgen María|IV
+0816|m|San Esteban de Hungría
+0819|m|San Juan Eudes, presbítero
+0820|M|San Bernardo, abad y doctor de la Iglesia
+0821|M|San Pío X, papa
+0822|D|XXI Domingo del Tiempo Ordinario|I
+0824|F|San Bartolomé, apóstol
+0825|m|San José de Calasanz, presbítero
+0825|m|San Luis de Francia
+0826|m|Santa Teresa de Jesús Jornet e Ibars, virgen
+0827|M|Santa Mónica
+0828|M|San Agustín, obispo y doctor de la Iglesia
+0829|D|XXII Domingo del Tiempo Ordinario|II
+0830|F|Santa Rosa de Lima, virgen
+0903|M|San Gregorio Magno, papa y doctor de la Iglesia
+0905|D|XXIII Domingo del Tiempo Ordinario|III
+0908|F|La Natividad de la Bienaventurada Virgen María
+0909|m|San Pedro Claver, presbítero
+0910|m|Beatos Carlos Spínola y Jerónimo de Angelis, presbíteros y mártires
+0912|D|XXIV Domingo del Tiempo Ordinario|IV
+0913|M|San Juan Crisóstomo, obispo y doctor de la Iglesia
+0914|F|La Exaltación de la Santa Cruz
+0915|M|Nuestra Señora de los Dolores
+0916|M|Santos Cornelio, papa, y Cipriano, obispo, mártires
+0917|m|San Roberto Belarmino, obispo y doctor de la Iglesia
+0917|m|Santa Hildegarda de Bingen, virgen y doctora de la Iglesia
+0919|D|XXV Domingo del Tiempo Ordinario|I
+0920|M|Santos Andrés Kim Taegon, presbítero, Pablo Chong Hasang y compañeros, mártires
+0921|F|San Mateo, apóstol y evangelista
+0923|M|San Pío de Pietrelcina, presbítero
+0926|D|XXVI Domingo del Tiempo Ordinario|II
+0927|M|San Vicente de Paúl, presbítero
+0928|m|San Wenceslao, mártir
+0928|m|Santos Lorenzo Ruiz y compañeros, mártires
+0929|F|Santos Miguel, Gabriel y Rafael, arcángeles
+0930|M|San Jerónimo, presbítero y doctor de la Iglesia
+1001|M|Santa Teresa del Niño Jesús, virgen y doctora de la Iglesia
+1002|M|Los Santos Ángeles Custodios
+1003|D|XXVII Domingo del Tiempo Ordinario|III
+1004|M|San Francisco de Asís
+1005|m|Santa Faustina Kowalska, virgen
+1006|m|San Bruno, presbítero
+1007|M|Nuestra Señora del Rosario
+1009|m|San John Henry Newman, presbítero y doctor de la Iglesia
+1009|m|San Juan Leonardi, presbítero
+1009|m|Santos Dionisio, obispo, y compañeros, mártires
+1010|D|XXVIII Domingo del Tiempo Ordinario|IV
+1011|m|San Juan XXIII, papa
+1011|m|Santa María Soledad Torres Acosta, virgen
+1014|m|San Calixto I, papa y mártir
+1015|M|Santa Teresa de Jesús, virgen y doctora de la Iglesia
+1016|m|Santa Eduvigis, religiosa
+1016|m|Santa Margarita María Alacoque, virgen
+1017|D|XXIX Domingo del Tiempo Ordinario|I
+1018|F|San Lucas, evangelista
+1019|m|San Pablo de la Cruz, presbítero
+1019|m|Santos Juan de Brébeuf e Isaac Jogues, presbíteros, y compañeros, mártires
+1020|M|San Junípero Serra, presbítero
+1022|m|San Juan Pablo II, papa
+1023|m|San Juan de Capistrano, presbítero
+1024|D|XXX Domingo del Tiempo Ordinario|II
+1028|F|Santos Simón y Judas, apóstoles
+1031|D|XXXI Domingo del Tiempo Ordinario|III
+1101|S|Todos los Santos
+1102||Conmemoración de todos los fieles difuntos
+1103|m|San Martín de Porres, religioso
+1104|M|San Carlos Borromeo, obispo
+1107|D|XXXII Domingo del Tiempo Ordinario|IV
+1109|F|La Dedicación de la Basílica de Letrán
+1110|M|San León Magno, papa y doctor de la Iglesia
+1111|M|San Martín de Tours, obispo
+1112|M|San Josafat, obispo y mártir
+1114|D|XXXIII Domingo del Tiempo Ordinario|I
+1115|m|San Alberto Magno, obispo y doctor de la Iglesia
+1116|m|Santa Gertrudis, virgen
+1116|m|Santa Margarita de Escocia
+1117|M|Santa Isabel de Hungría, religiosa
+1118|m|La Dedicación de las Basílicas de san Pedro y san Pablo
+1119|S|Nuestra Señora Madre de la Divina Providencia, Patrona de Puerto Rico
+1121|S|Nuestro Señor Jesucristo, Rey del Universo|II
+1122|M|Santa Cecilia, virgen y mártir
+1123|m|San Clemente I, papa y mártir
+1123|m|San Columbano, abad
+1124|M|Santos Andrés Dung-Lac, presbítero, y compañeros, mártires
+1127|m|Nuestra Señora de la Medalla Milagrosa
+1128|D|I Domingo de Adviento|I
+1203|M|San Francisco Javier, presbítero
+1204|m|San Juan Damasceno, presbítero y doctor de la Iglesia
+1205|D|II Domingo de Adviento|II
+1206|m|San Nicolás, obispo
+1207|M|San Ambrosio, obispo y doctor de la Iglesia
+1208|S|La Inmaculada Concepción de la Bienaventurada Virgen María
+1209|m|San Juan Diego Cuauhtlatoatzin
+1210|m|Nuestra Señora de Loreto
+1211|m|San Dámaso I, papa
+1212|D|III Domingo de Adviento «Gaudete»|III
+1213|M|Santa Lucía, virgen y mártir
+1214|M|San Juan de la Cruz, presbítero y doctor de la Iglesia
+1216|M|La Expectación del Parto de la Bienaventurada Virgen María
+1219|D|IV Domingo de Adviento|IV
+1221|c|San Pedro Canisio, presbítero y doctor de la Iglesia
+1223|c|San Juan Cancio, presbítero
+1225|S|La Natividad del Señor
+1226|F|La Sagrada Familia de Jesús, María y José|I
+1227|F|San Juan, apóstol y evangelista
+1228|F|Los Santos Inocentes, mártires
+1229|c|Santo Tomás Becket, obispo y mártir
+1231|c|San Silvestre I, papa`};
+function color(n){
+  if(/Gaudete|Laetare/.test(n))return'rosado';
+  if(/Pentecostés|Ramos|Viernes Santo|Exaltación|Inocentes/.test(n))return'rojo';
+  if(/Conversión|Cátedra|San Juan, apóstol|Basílicas|Nacimiento de san Juan|Asunción|Todos los Santos/.test(n))return'blanco';
+  if(/mártir|apóstol|evangelista/.test(n))return'rojo';
+  if(/Adviento|Cuaresma|Ceniza|Lunes Santo|Martes Santo|Miércoles Santo|Sábado Santo|difuntos/.test(n))return'morado';
+  if(/Tiempo Ordinario/.test(n))return'verde';
+  return'blanco';
+}
+
+const PRI={S:0,D:1,F:2,M:3,'':4,m:5,c:6};
+const pad=n=>String(n).padStart(2,'0');
+const DN=(y,m,d)=>Date.UTC(y,m-1,d)/864e5;
+function easter(y){const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),mo=Math.floor((h+l-7*m+114)/31),da=((h+l-7*m+114)%31)+1;return DN(y,mo,da)}
+function advent(y){const x=DN(y,12,25),w=new Date(x*864e5).getUTCDay();return x-(w===0?7:w)-21}
+function season(y,m,d){
+  const dn=DN(y,m,d),E=easter(y),A=advent(y),dw=new Date(dn*864e5).getUTCDay();
+  const ep=DN(y,1,6),epw=new Date(ep*864e5).getUTCDay(),bap=ep+(7-epw)%7+(epw===0?7:0);
+  if(dn>=A&&dn<DN(y,12,25))return{col:dn===A+14?'rosado':'morado',name:'Tiempo de Adviento'};
+  if(dn>=DN(y,12,25)||dn<=bap)return{col:'blanco',name:'Tiempo de Navidad'};
+  if(dn>=E-46&&dn<E-7)return{col:dn===E-21?'rosado':'morado',name:'Tiempo de Cuaresma'};
+  if(dn===E-7||dn===E-2)return{col:'rojo',name:dn===E-7?'Domingo de Ramos':'Viernes Santo'};
+  if(dn>E-7&&dn<E)return{col:dn>=E-3?'blanco':'morado',name:'Semana Santa'};
+  if(dn>=E&&dn<E+49)return{col:'blanco',name:'Tiempo de Pascua'};
+  if(dn===E+49)return{col:'rojo',name:'Pentecostés'};
+  return{col:'verde',name:'Tiempo Ordinario'};
+}
+function hoy(){
+  const t=new Date(),y=t.getFullYear(),m=t.getMonth()+1,d=t.getDate(),md=pad(m)+pad(d);
+  const list=((DATA[y]||'').split('\n')).map(l=>l.split('|')).filter(p=>p[0]===md);
+  if(list.length){list.sort((a,b)=>(PRI[a[1]]??9)-(PRI[b[1]]??9));const e=list[0];
+    if(e[1]==='m'||e[1]==='c'){const s=season(y,m,d);return{col:s.col,name:s.name}}
+    return{col:color(e[2]),name:e[2]}}
+  return season(y,m,d);
+}
+const NOM={morado:'Morado',verde:'Verde',blanco:'Blanco',rojo:'Rojo',rosado:'Rosado'};
+const TOP={morado:'#4a2a6a',verde:'#1f6040',blanco:'#7d6114',rojo:'#9e1b2f',rosado:'#a8456a'};
+try{const h=hoy();document.documentElement.dataset.lit=h.col;window.LIT={...h,label:NOM[h.col]};
+  const mt=document.querySelector('meta[name=theme-color]');if(mt)mt.content=TOP[h.col]}catch(e){}
+})();
+</script>
+
 
 <style>
-.top{background:#4a2a6a;color:#fff}
-:root[data-theme=dark] .top{background:#2c1840}
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .top{background:#2c1840}}
+.top{background:var(--top);color:#fff}
+:root[data-theme=dark] .top{background:var(--topd)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .top{background:var(--topd)}}
 .top .wrap{display:flex;align-items:center;gap:14px;padding-block:18px 0}
 .top h1{font-size:40px;letter-spacing:.2px}
 .top p{margin:2px 0 0;opacity:.85;font-size:15px}
@@ -60,8 +416,8 @@ body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}html{scroll-padding
 </style>
 <header class="top">
   <div class="wrap">
-    <svg width="46" height="46" viewBox="0 0 100 100" aria-hidden="true"><defs><mask id="whd"><rect width="100" height="100" fill="#fff"/><rect x="28" y="52" width="15" height="13" rx="2" fill="#000"/><rect x="49" y="52" width="15" height="13" rx="2" fill="#000"/><rect x="28" y="71" width="15" height="13" rx="2" fill="#000"/></mask></defs><g fill="#ffffff"><path d="M48 18L82 44V93H14V44Z" mask="url(#whd)"/><rect x="45.5" y="1" width="5" height="19" rx="1"/><rect x="39.5" y="6" width="17" height="5" rx="1"/></g><circle cx="74" cy="76" r="19" fill="#e3b85c" stroke="#4a2a6a" stroke-width="5"/><path d="M65 76L71.5 82.5L83 70" fill="none" stroke="#4a2a6a" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-    <div><h1>EcclesiApp</h1><p>Agenda tus sacramentos en tu parroquia</p></div>
+    <svg width="46" height="46" viewBox="0 0 100 100" aria-hidden="true"><defs><mask id="whd"><rect width="100" height="100" fill="#fff"/><rect x="28" y="52" width="15" height="13" rx="2" fill="#000"/><rect x="49" y="52" width="15" height="13" rx="2" fill="#000"/><rect x="28" y="71" width="15" height="13" rx="2" fill="#000"/></mask></defs><g fill="#ffffff"><path d="M48 18L82 44V93H14V44Z" mask="url(#whd)"/><rect x="45.5" y="1" width="5" height="19" rx="1"/><rect x="39.5" y="6" width="17" height="5" rx="1"/></g><circle cx="74" cy="76" r="19" fill="#e3b85c" style="stroke:var(--top)" stroke-width="5"/><path d="M65 76L71.5 82.5L83 70" fill="none" style="stroke:var(--top)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <div><h1>EcclesiApp</h1><p>Agenda tus sacramentos en tu parroquia</p><span class="lit" id="lit" hidden><i></i><span></span></span><script>try{const l=window.LIT;if(l){const e=document.getElementById('lit');e.lastChild.textContent='Hoy: '+l.name+' · '+l.label;e.hidden=false}}catch(x){}</script></div>
   </div>
   <div class="wrap"><nav class="tabs" role="tablist">
     <button role="tab" data-v="book" aria-selected="true"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v3M17 3v3M4 9h16M5 6h14a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1zM12 12v5M9.5 14.5h5"/></svg><span>RESERVAR</span></button>
