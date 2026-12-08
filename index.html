@@ -811,9 +811,9 @@ async function renderBook(){
     const q=st.q.trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
     const list=cat.parishes.filter(p=>p.d===st.d).filter(p=>!q||(p.name+' '+p.town).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').includes(q)).sort((a,b)=>a.town.localeCompare(b.town,'es')||a.name.localeCompare(b.name,'es'));
     const by={};list.forEach(p=>(by[p.town]=by[p.town]||[]).push(p));
-    h+=`<div class="step">${stepHead(2,'Escoja su parroquia')}<label class="f" for="pq">Buscar por pueblo o nombre</label><input type="search" id="pq" value="${esc(st.q)}" placeholder="Ej.: Hatillo">
+    h+=`<div class="step">${stepHead(2,'Escoja su parroquia')}
       <div class="towns">${Object.keys(by).map(t=>`<details class="town" ${q?'open':''}><summary><span>${esc(t)}</span><em>${by[t].length} ${by[t].length===1?'parroquia':'parroquias'}</em></summary><div class="tl">${by[t].map(p=>`<button class="tp" data-p="${esc(p.id)}">${esc(p.name)}</button>`).join('')}</div></details>`).join('')||'<p class="small">No hay parroquias con ese nombre.</p>'}</div></div>`;
-    el.innerHTML=h;const i=$('#pq');i.oninput=()=>{st.q=i.value;renderBook().then(()=>{const j=$('#pq');j.focus();j.setSelectionRange(j.value.length,j.value.length)})};return}
+    el.innerHTML=h;return}
   const p=par(st.p);
   h+=doneStep(2,'Parroquia',esc(p.name)+' · '+esc(p.town),'p');
   // 3 servicio
