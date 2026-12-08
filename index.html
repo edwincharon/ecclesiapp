@@ -901,7 +901,7 @@ async function renderMine(){
 const parOpts=sel=>cat.dioceses.map(d=>{const ps=cat.parishes.filter(p=>p.d===d.id);return ps.length?`<optgroup label="${esc(d.name)}">${ps.map(p=>`<option value="${esc(p.id)}" ${p.id===sel?'selected':''}>${esc(p.town)} · ${esc(p.name)}</option>`).join('')}</optgroup>`:''}).join('');
 function renderAuth(el){
   const m=auth.msg?`<p class="err" role="alert">${esc(auth.msg)}</p>`:'';
-  const head=`<h2>Panel Parroquial</h2><p class="small" style="margin:6px 0 0">Para sacerdotes, diáconos y secretarios/as parroquiales: aquí se manejan las citas, los horarios y los días libres de la parroquia.</p>`;
+  const head=`<h2>PANEL PARROQUIAL</h2><p class="small" style="margin:6px 0 0">Para sacerdotes, diáconos y secretarios/as parroquiales: aquí se manejan las citas, los horarios y los días libres de la parroquia.</p>`;
   if(auth.scr==='login')el.innerHTML=`<form class="step" id="aLogin">${head}<h3 class="dh">Entrar</h3>
     <label class="f" for="lgMail">CORREO ELECTRÓNICO</label><input type="email" id="lgMail" autocomplete="email" required>
     <label class="f" for="lgPass">CONTRASEÑA</label><input type="password" id="lgPass" autocomplete="current-password" required>${m}
@@ -957,7 +957,7 @@ async function renderAdmin(){
   if(!me||auth.scr!=='ok')return renderAuth(el);
   const bar=`<div class="who-bar"><span>${esc(me.name)} · <span class="small">${esc(me.rol)}</span></span><button class="link" data-out>Cerrar sesión</button></div>`;
   if(!adm.p){
-    el.innerHTML=`${bar}<div class="step"><h2>Panel Parroquial</h2><p>Escoja la parroquia.</p>
+    el.innerHTML=`${bar}<div class="step"><h2>PANEL PARROQUIAL</h2><p>Escoja la parroquia.</p>
       <label class="f" for="ap">PARROQUIA</label><select id="ap"><option value="">—</option>${parOpts('')}</select>
       <div class="row"><button class="btn ghost" id="goDio">Diócesis, parroquias y cuentas</button></div></div>`;
     el.querySelectorAll('[data-out]').forEach(b=>b.onclick=logout);
