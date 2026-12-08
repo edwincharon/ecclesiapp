@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>EcclesiApp</title>
 <meta name="theme-color" content="#4a2a6a">
+<meta name="color-scheme" content="light">
 <meta name="description" content="Agenda tus citas de confesión, dirección espiritual y unción de los enfermos en tu parroquia.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
@@ -20,8 +21,8 @@
    PICTURE: la propia agenda: pasos, parroquias y horas grandes.
    COLOUR and TYPE: morado litúrgico, blanco, dorado; rojo para cancelar y casos graves. Cormorant + Figtree.
    LAYOUT: una columna tranquila; en el celular, barra de pestañas abajo. */
-:root{color-scheme:light dark;--bg:light-dark(#fbfaf7,#151119);--card:light-dark(#fff,#1f1925);--ink:light-dark(#1d1724,#efe9f3);--mute:light-dark(#655c70,#aaa0b5);--line:light-dark(#e3dde8,#352c3f);--vio:light-dark(#4a2a6a,#bf9fe0);--vio2:light-dark(#f1ebf6,#2a2133);--gold:light-dark(#9a6e12,#e3b85c);--red:light-dark(#b3122b,#ff6b7d);--redbg:light-dark(#fdecef,#3a1820);--ok:light-dark(#1f6b45,#7fd6a6)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:light;--bg:light-dark(#fbfaf7,#151119);--card:light-dark(#fff,#1f1925);--ink:light-dark(#1d1724,#efe9f3);--mute:light-dark(#655c70,#aaa0b5);--line:light-dark(#e3dde8,#352c3f);--vio:light-dark(#4a2a6a,#bf9fe0);--vio2:light-dark(#f1ebf6,#2a2133);--gold:light-dark(#9a6e12,#e3b85c);--red:light-dark(#b3122b,#ff6b7d);--redbg:light-dark(#fdecef,#3a1820);--ok:light-dark(#1f6b45,#7fd6a6)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:light}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{font-family:"Cormorant Garamond",Georgia,serif;line-height:1.05;text-wrap:balance;margin:0}
@@ -392,8 +393,8 @@ try{const h=hoy();document.documentElement.dataset.lit=h.col;window.LIT={...h,la
 
 <style>
 .top{background:var(--top);color:#fff}
-:root[data-theme=dark] .top{background:var(--topd)}
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .top{background:var(--topd)}}
+
+
 .top .wrap{display:flex;align-items:center;gap:14px;padding-block:18px 0}
 .top h1{font-size:40px;letter-spacing:.2px}
 .top p{margin:2px 0 0;opacity:.85;font-size:15px}
