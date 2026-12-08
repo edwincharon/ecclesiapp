@@ -791,7 +791,7 @@ async function renderBook(){
   const el=$('#v-book');
   if(st.done){
     const b=st.done;
-    el.innerHTML=`<div class="step ok"><h2>Cita solicitada</h2>
+    el.innerHTML=`<div class="step ok"><h2>CITA SOLICITADA</h2>
       <p>La parroquia recibió su solicitud. Le avisarán al teléfono que dejó si hace falta algún cambio. Puede ver el estado en <b>Mis citas</b>.</p>
       <dl class="sum"><dt>Servicio</dt><dd>${esc(SERV[b.serv].n)}</dd><dt>Parroquia</dt><dd>${esc(b.pName)}</dd><dt>Día</dt><dd>${esc(longDate(b.date))}</dd><dt>Hora</dt><dd>${esc(h12(b.time))}</dd><dt>Sacerdote</dt><dd>${esc(b.prName||'El sacerdote disponible')}</dd><dt>Nombre</dt><dd>${esc(b.name)}</dd><dt>Teléfono</dt><dd>${esc(b.phone)}</dd>${b.email?`<dt>Correo</dt><dd style="overflow-wrap:anywhere">${esc(b.email)}</dd>`:''}<dt>Recibo</dt><dd>${esc(b.id.slice(-8).toUpperCase())}</dd></dl>
       ${b.email?`<p class="small">${live?`Le enviamos una copia de este recibo a ${esc(b.email)}. Si no la ve, busque en Spam o Promociones.`:`En el modo de demostración no se envían correos.`} Guarde también este número de recibo.</p>`:''}
