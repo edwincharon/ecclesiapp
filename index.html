@@ -518,6 +518,7 @@ dl.sum dt{color:var(--mute)}dl.sum dd{margin:0;font-weight:600}
 .avisos{background:var(--vio2);border-radius:12px;padding:4px 14px}
 .avisos summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center;gap:10px;justify-content:space-between}
 .avisos[open]{padding-bottom:12px}
+.grp{font-family:Figtree,system-ui,sans-serif;font-size:13px;letter-spacing:.06em;color:var(--mute);margin:18px 0 0;font-weight:700}
 .dh{font-family:"Cormorant Garamond",Georgia,serif;font-size:24px;margin:22px 0 4px}
 table.hr{width:100%;border-collapse:collapse;margin-top:10px;font-size:15px}
 table.hr th{text-align:start;color:var(--mute);font-weight:600;padding:6px 4px}
@@ -555,14 +556,24 @@ const MES=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','di
 const longDate=s=>{const d=parseYmd(s);return ['domingo','lunes','martes','miércoles','jueves','viernes','sábado'][d.getDay()]+' '+d.getDate()+' de '+['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'][d.getMonth()]};
 const h12=t=>{let[h,m]=t.split(':').map(Number);const ap=h>=12?'p.m.':'a.m.';h=h%12||12;return h+':'+pad(m)+' '+ap};
 const SERV={
-  conf:{n:'Confesión',d:'Sacramento de la Reconciliación'},
-  dir:{n:'Dirección Espiritual',d:'Acompañamiento con un sacerdote'},
-  unc:{n:'Unción de los Enfermos',d:'Visita a un enfermo o anciano'}};
+  conf:{n:'Confesión',d:'Sacramento de la Reconciliación',g:'sac'},
+  unc:{n:'Unción de los Enfermos',d:'Visita a un enfermo o anciano',g:'sac'},
+  dir:{n:'Dirección Espiritual',d:'Acompañamiento con un sacerdote o diácono',g:'dir'},
+  c_bau:{n:'Certificado de Bautismo',d:'Solicitar y recoger en la oficina',g:'cert'},
+  c_pc:{n:'Certificado de Primera Comunión',d:'Solicitar y recoger en la oficina',g:'cert'},
+  c_conf:{n:'Certificado de Confirmación',d:'Solicitar y recoger en la oficina',g:'cert'},
+  c_mat:{n:'Certificado de Matrimonio',d:'Solicitar y recoger en la oficina',g:'cert'}};
+const GROUPS=[['sac','SACRAMENTOS'],['dir','DIRECCIÓN ESPIRITUAL'],['cert','CERTIFICADOS']];
+const isCert=k=>SERV[k]&&SERV[k].g==='cert';
+const hsv=k=>isCert(k)?'cert':k;
+const HSERV={conf:'Confesión',dir:'Dirección Espiritual',unc:'Unción de los Enfermos',cert:'Oficina parroquial (certificados)'};
 const DEF_HOURS=[
   {s:'conf',days:[6],a:'09:00',b:'11:00',m:15,pr:''},
   {s:'conf',days:[3],a:'18:00',b:'19:00',m:15,pr:''},
   {s:'dir',days:[2,4],a:'18:00',b:'20:00',m:60,pr:''},
-  {s:'unc',days:[1,2,3,4,5],a:'10:00',b:'12:00',m:60,pr:''}];
+  {s:'unc',days:[1,2,3,4,5],a:'10:00',b:'12:00',m:60,pr:''},
+  {s:'cert',days:[1,2,3,4,5],a:'09:00',b:'12:00',m:15,pr:''},
+  {s:'cert',days:[1,2,3,4,5],a:'13:00',b:'16:00',m:15,pr:''}];
 const P=(id,name,town,phone)=>({id,d:'arecibo',name:/^(Catedral|Santuario|Parroquia)\b/.test(name)?name:'Parroquia '+name,town,phone:phone||'',addr:'',priests:[],hours:null});
 const DEFAULT_CAT={
   dioceses:[
@@ -756,8 +767,8 @@ function gcal(b,forParish){
   const sv=SERV[b.serv]?.n||'Cita';
   const text=forParish?sv+' · '+b.name:sv+' · '+b.pName;
   const det=forParish
-    ?['Feligrés: '+b.name,'Teléfono: '+b.phone,b.email?'Correo: '+b.email:'',b.unc?'Enfermo: '+b.unc.who+' ('+b.unc.place+')':'',b.unc?'Dirección: '+b.unc.addr:'',b.note?'Nota: '+b.note:'','Sacerdote: '+(b.prName||'Cualquier sacerdote'),'Recibo: '+b.id.slice(-8).toUpperCase()]
-    :['Cita agendada con EcclesiApp','Sacerdote: '+(b.prName||'El sacerdote disponible'),'Recibo: '+b.id.slice(-8).toUpperCase()];
+    ?['Feligrés: '+b.name,'Teléfono: '+b.phone,b.email?'Correo: '+b.email:'',b.unc?'Enfermo: '+b.unc.who+' ('+b.unc.place+')':'',b.unc?'Dirección: '+b.unc.addr:'',b.cert?'Certificado de: '+b.cert.who:'',b.cert&&b.cert.purpose?'Para: '+b.cert.purpose:'',b.note?'Nota: '+b.note:'','Sacerdote: '+(b.prName||'Cualquier sacerdote'),'Recibo: '+b.id.slice(-8).toUpperCase()]
+    :['Cita agendada con EcclesiApp',isCert(b.serv)?'Lugar: Oficina parroquial · Traiga identificación con foto':'Sacerdote: '+(b.prName||'El sacerdote disponible'),'Recibo: '+b.id.slice(-8).toUpperCase()];
   const loc=b.unc&&forParish?b.unc.addr:b.pName+', Puerto Rico';
   return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(text)+'&dates='+f(d)+'/'+f(e)+'&ctz=America/Puerto_Rico&details='+encodeURIComponent(det.filter(Boolean).join('\n'))+'&location='+encodeURIComponent(loc)}
 const gbtn=(b,fp,cls)=>`<a class="${cls||'gc'}" href="${esc(gcal(b,fp))}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M7 3v3M17 3v3M4 9h16M5 6h14a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>Añadir a Google Calendar</a>`;
@@ -770,7 +781,7 @@ const closed=(date,t)=>{const w=parseYmd(date).getDay();return w===0||(w===6&&t>
 const isBlocked=(p,pr,date)=>(p.blocks||[]).some(b=>(!b.pr||b.pr===pr)&&date>=b.from&&date<=b.to);
 const rowsFor=(p,serv,date,pr)=>{const dow=parseYmd(date).getDay();
   if(isBlocked(p,'',date)||(pr&&isBlocked(p,pr,date)))return[];
-  return hoursOf(p).filter(h=>h.s===serv&&h.days.includes(dow)&&(!pr||!h.pr||h.pr===pr)&&!(h.pr&&isBlocked(p,h.pr,date))&&!(serv!=='dir'&&h.pr&&isDiac(p.priests.find(x=>x.id===h.pr))))};
+  const hs=hsv(serv);return hoursOf(p).filter(h=>h.s===hs&&h.days.includes(dow)&&(!pr||!h.pr||h.pr===pr)&&!(h.pr&&isBlocked(p,h.pr,date))&&!(serv!=='dir'&&!isCert(serv)&&h.pr&&isDiac(p.priests.find(x=>x.id===h.pr))))};
 function slotsFor(p,serv,date,pr,taken){
   const now=new Date(),today=ymd(now);
   const cap={};
@@ -794,7 +805,7 @@ async function renderBook(){
     const b=st.done;
     el.innerHTML=`<div class="step ok"><h2>CITA SOLICITADA</h2>
       <p>La parroquia recibió su solicitud. Le avisarán al teléfono que dejó si hace falta algún cambio. Puede ver el estado en <b>Mis citas</b>.</p>
-      <dl class="sum"><dt>Servicio</dt><dd>${esc(SERV[b.serv].n)}</dd><dt>Parroquia</dt><dd>${esc(b.pName)}</dd><dt>Día</dt><dd>${esc(longDate(b.date))}</dd><dt>Hora</dt><dd>${esc(h12(b.time))}</dd><dt>Sacerdote</dt><dd>${esc(b.prName||'El sacerdote disponible')}</dd><dt>Nombre</dt><dd>${esc(b.name)}</dd><dt>Teléfono</dt><dd>${esc(b.phone)}</dd>${b.email?`<dt>Correo</dt><dd style="overflow-wrap:anywhere">${esc(b.email)}</dd>`:''}<dt>Recibo</dt><dd>${esc(b.id.slice(-8).toUpperCase())}</dd></dl>
+      <dl class="sum"><dt>Servicio</dt><dd>${esc(SERV[b.serv].n)}</dd><dt>Parroquia</dt><dd>${esc(b.pName)}</dd><dt>Día</dt><dd>${esc(longDate(b.date))}</dd><dt>Hora</dt><dd>${esc(h12(b.time))}</dd><dt>${isCert(b.serv)?'Lugar':'Sacerdote'}</dt><dd>${esc(isCert(b.serv)?'Oficina parroquial':(b.prName||'El sacerdote disponible'))}</dd><dt>Nombre</dt><dd>${esc(b.name)}</dd><dt>Teléfono</dt><dd>${esc(b.phone)}</dd>${b.email?`<dt>Correo</dt><dd style="overflow-wrap:anywhere">${esc(b.email)}</dd>`:''}<dt>Recibo</dt><dd>${esc(b.id.slice(-8).toUpperCase())}</dd></dl>
       ${b.email?`<p class="small">${live?`Le enviamos una copia de este recibo a ${esc(b.email)}. Si no la ve, busque en Spam o Promociones.`:`En el modo de demostración no se envían correos.`} Guarde también este número de recibo.</p>`:''}
       <div class="row">${gbtn(b,false,'btn ghost gcb')}<button class="btn" id="again">Hacer otra reserva</button></div></div>`;
     $('#again').onclick=()=>{Object.assign(st,{s:null,pr:null,date:null,time:null,done:null});renderBook()};return}
@@ -818,34 +829,41 @@ async function renderBook(){
   h+=doneStep(2,'Parroquia',esc(p.name)+' · '+esc(p.town),'p');
   // 3 servicio
   if(!st.s){
-    h+=`<div class="step">${stepHead(3,'¿Qué necesita?')}<div class="grid">${Object.entries(SERV).map(([k,v])=>`<button class="opt" data-s="${k}"><b>${v.n}</b><span>${v.d}</span></button>`).join('')}</div></div>`;
+    h+=`<div class="step">${stepHead(3,'¿Qué necesita?')}${GROUPS.map(([g,t])=>`<h3 class="grp">${t}</h3><div class="grid" style="margin-top:8px">${Object.entries(SERV).filter(([,v])=>v.g===g).map(([k,v])=>`<button class="opt" data-s="${k}"><b>${v.n}</b><span>${v.d}</span></button>`).join('')}</div>`).join('')}</div>`;
     el.innerHTML=h;return}
   h+=doneStep(3,'Servicio',SERV[st.s].n,'s');
   if(st.s==='unc')h+=`<div class="note warn"><b>Si el enfermo está grave, no espere una cita:</b> llame ya a la parroquia${p.phone?` al <b style="white-space:nowrap">${esc(p.phone)}</b>`:''}. Use esta agenda solo para visitas que pueden programarse.${p.phone?`<div class="row" style="margin-top:10px"><a class="btn red" style="text-decoration:none;display:inline-flex;align-items:center" href="${esc(telHref(p.phone))}">Llamar a la parroquia</a></div>`:''}</div>`;
-  // 4 sacerdote
+  // 4 sacerdote (no aplica a certificados)
+  const cert=isCert(st.s);if(cert&&st.pr===null)st.pr='';
   if(st.pr===null){
     h+=`<div class="step">${stepHead(4,st.s==='dir'?'Sacerdote o diácono':'Sacerdote')}<div class="grid"><button class="opt" data-pr=""><b>${st.s==='dir'?'Cualquiera disponible':'Cualquier sacerdote'}</b><span>El primero disponible</span></button>${p.priests.filter(x=>st.s==='dir'||!isDiac(x)).map(x=>`<button class="opt" data-pr="${esc(x.id)}"><b>${esc(prDisp(x.name))}</b></button>`).join('')}</div>${p.priests.length?'':'<p class="small">Esta parroquia todavía no ha añadido los nombres de sus sacerdotes.</p>'}</div>`;
     el.innerHTML=h;return}
   const prName=st.pr?prDisp(p.priests.find(x=>x.id===st.pr)?.name||''):'';
-  h+=doneStep(4,st.s==='dir'?'Sacerdote o diácono':'Sacerdote',esc(prName||'Cualquier sacerdote'),'pr');
+  if(!cert)h+=doneStep(4,st.s==='dir'?'Sacerdote o diácono':'Sacerdote',esc(prName||'Cualquier sacerdote'),'pr');
+  else h+=`<div class="note">El certificado se solicita en la oficina parroquial. Escoja cuándo pasar a recogerlo o a hacer la solicitud, y traiga una identificación con foto.</div>`;
   // 5 día y hora
   const days=[];const base=new Date();base.setHours(0,0,0,0);
   for(let i=0;i<28;i++){const d=new Date(base);d.setDate(d.getDate()+i);
     if(slotsFor(p,st.s,ymd(d),st.pr,[]).length)days.push(d)}
   if(!st.date&&days.length)st.date=ymd(days[0]);
-  h+=`<div class="step">${stepHead(5,'Día y hora')}${p.hours&&p.hours.length?'':'<p class="small">Horario de ejemplo hasta que la parroquia publique el suyo.</p>'}
+  h+=`<div class="step">${stepHead(cert?4:5,cert?'Día y hora en la oficina':'Día y hora')}${p.hours&&p.hours.length?'':'<p class="small">Horario de ejemplo hasta que la parroquia publique el suyo.</p>'}
     <div class="days" id="days">${days.map(d=>{const k=ymd(d);return`<button class="day" data-date="${k}" aria-pressed="${k===st.date}"><span>${DOW[d.getDay()]}</span><b>${d.getDate()}</b><span>${MES[d.getMonth()]}</span></button>`}).join('')||'<p class="small">No hay horarios para este servicio en las próximas semanas.</p>'}</div>
     <div id="times" class="times"><p class="small">Buscando horas libres…</p></div></div>`;
   // 6 datos
   if(st.time){
     const u=st.s==='unc',c=st.s==='conf';
-    h+=`<form class="step" id="fm">${stepHead(6,'Sus datos')}
+    h+=`<form class="step" id="fm">${stepHead(cert?5:6,'Sus datos')}
       <label class="f" for="fn">NOMBRE COMPLETO</label><input type="text" id="fn" required autocomplete="name">
       <label class="f" for="ft">TELÉFONO</label><input type="tel" id="ft" required autocomplete="tel" inputmode="tel">
       <label class="f" for="fe">CORREO ELECTRÓNICO <span class="small">Opcional. Le enviaremos el recibo de su cita.</span></label><input type="email" id="fe" autocomplete="email" inputmode="email">
       ${u?`<label class="f" for="uw">NOMBRE DEL ENFERMO</label><input type="text" id="uw" required>
       <label class="f" for="ul">¿DÓNDE ESTÁ?</label><select id="ul"><option>En su casa</option><option>En el hospital</option><option>En un hogar de ancianos</option></select>
       <label class="f" for="ua">DIRECCIÓN O HABITACIÓN</label><textarea id="ua" required placeholder="Pueblo, barrio, calle o número de cuarto"></textarea>`:''}
+      ${cert?`<label class="f" for="cw">${st.s==='c_mat'?'NOMBRES DE LOS ESPOSOS':'NOMBRE COMPLETO DE LA PERSONA EN EL CERTIFICADO'}</label><input type="text" id="cw" required>
+      ${st.s==='c_mat'?'':`<label class="f" for="cb">FECHA DE NACIMIENTO</label><input type="text" id="cb" placeholder="Ej.: 12 de mayo de 1990">
+      <label class="f" for="cp">NOMBRES DEL PADRE Y DE LA MADRE</label><input type="text" id="cp">`}
+      <label class="f" for="cf">FECHA APROXIMADA ${st.s==='c_mat'?'DE LA BODA':'DEL SACRAMENTO'}</label><input type="text" id="cf" placeholder="Ej.: junio de 1995">
+      <label class="f" for="cu">¿PARA QUÉ LO NECESITA?</label><select id="cu"><option>Matrimonio</option><option>Ser padrino o madrina</option><option>Primera Comunión</option><option>Confirmación</option><option>Trámite personal</option><option>Otro</option></select>`:''}
       ${c?'':`<label class="f" for="fx">${u?'¿ALGO QUE EL SACERDOTE DEBA SABER?':'COMENTARIO'} <span class="small">Opcional.</span></label><textarea id="fx" maxlength="400"></textarea>`}
       <div class="err" id="ferr" role="alert"></div>
       <div class="row"><button class="btn" type="submit" id="fsend">Solicitar cita para el ${esc(longDate(st.date))} a las ${esc(h12(st.time))}</button></div></form>`}
@@ -872,7 +890,9 @@ async function submit(p,prName){
     if(!slotsFor(p,st.s,st.date,st.pr,taken).includes(st.time)){$('#ferr').textContent='Esa hora se acaba de ocupar. Escoja otra.';st.time=null;btn.disabled=false;loadTimes(p);return}
     const id=rid(),slot={id:'s'+id,pd:p.id+'_'+st.date,p:p.id,date:st.date,time:st.time,pr:st.pr||'',serv:st.s,status:'pendiente',created:Date.now()};
     const b={id,slot:slot.id,p:p.id,pName:p.name+' · '+p.town,d:st.d,serv:st.s,date:st.date,time:st.time,pr:st.pr||'',prName,name,phone,email,note:v('#fx'),status:'pendiente',created:Date.now(),
-      unc:st.s==='unc'?{who:v('#uw'),place:v('#ul'),addr:v('#ua')}:null};
+      unc:st.s==='unc'?{who:v('#uw'),place:v('#ul'),addr:v('#ua')}:null,
+      cert:isCert(st.s)?{who:v('#cw'),birth:v('#cb'),parents:v('#cp'),when:v('#cf'),purpose:v('#cu')}:null};
+    if(b.cert&&!b.cert.who){$('#ferr').textContent='Escriba el nombre de la persona en el certificado.';btn.disabled=false;btn.textContent='Intentar otra vez';return}
     await Store.book(b,slot);st.done=b;st.time=null;renderBook();window.scrollTo({top:0,behavior:'smooth'})
   }catch(e){$('#ferr').textContent='No se pudo enviar la solicitud. '+(live?'Puede que su cuenta solo tenga permiso de lectura; pida a la parroquia acceso para reservar.':'Intente de nuevo.');btn.disabled=false;btn.textContent='Intentar otra vez'}}
 
@@ -892,7 +912,7 @@ async function renderMine(){
   let list=[];try{list=await Store.mine()}catch(e){el.innerHTML='<div class="step"><p class="err">No se pudieron cargar sus citas.</p></div>';return}
   const today=ymd(new Date());list.sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
   const up=list.filter(b=>b.date>=today),past=list.filter(b=>b.date<today);
-  const card=b=>`<div class="bk"><div class="t">${esc(h12(b.time))}</div><div><div class="who">${esc((SERV[b.serv]?.n||'').toUpperCase())}<span class="st ${esc(b.status)}">${esc(b.status)}</span></div><div>${esc(longDate(b.date))} · ${esc(b.pName)}</div><div class="small">${esc(b.prName||'Cualquier sacerdote')}</div></div>${b.date>=today&&b.status!=='cancelada'&&b.status!=='completada'?`<div class="acts">${gbtn(b,false)}<button data-cancel="${esc(b.id)}">Cancelar cita</button></div>`:''}</div>`;
+  const card=b=>`<div class="bk"><div class="t">${esc(h12(b.time))}</div><div><div class="who">${esc((SERV[b.serv]?.n||'').toUpperCase())}<span class="st ${esc(b.status)}">${esc(b.status)}</span></div><div>${esc(longDate(b.date))} · ${esc(b.pName)}</div><div class="small">${esc(isCert(b.serv)?'Oficina parroquial':(b.prName||'Cualquier sacerdote'))}</div></div>${b.date>=today&&b.status!=='cancelada'&&b.status!=='completada'?`<div class="acts">${gbtn(b,false)}<button data-cancel="${esc(b.id)}">Cancelar cita</button></div>`:''}</div>`;
   el.innerHTML=`<div class="step"><h2>MIS CITAS</h2>${up.length?up.map(card).join(''):'<p>No tiene citas próximas.</p>'}${past.length?`<h3 class="dh">Anteriores</h3>${past.map(card).join('')}`:''}</div>`;
   el.querySelectorAll('[data-cancel]').forEach(bt=>bt.onclick=async()=>{
     if(bt.dataset.sure!=='1'){bt.dataset.sure='1';bt.textContent='Toque otra vez para cancelar';return}
@@ -1011,8 +1031,9 @@ async function adminCitas(ab,p){
     h+=`<div class="bk"><div class="t">${esc(h12(b.time))}</div><div><div class="who">${esc(SERV[b.serv]?.n)}<span class="st ${esc(b.status)}">${esc(b.status)}</span></div>
       <div>${esc(b.name)} · <a href="${esc(telHref(b.phone))}" style="white-space:nowrap">${esc(b.phone)}</a></div>${b.email?`<div class="small" style="overflow-wrap:anywhere">${esc(b.email)}</div>`:''}
       ${u?`<div>Enfermo: <b>${esc(u.who)}</b> · ${esc(u.place)}</div><div class="small">${esc(u.addr)}</div>`:''}
+      ${b.cert?`<div>Certificado de: <b>${esc(b.cert.who)}</b></div><div class="small">${esc([b.cert.birth&&'Nac.: '+b.cert.birth,b.cert.parents&&'Padres: '+b.cert.parents,b.cert.when&&'Fecha: '+b.cert.when,b.cert.purpose&&'Para: '+b.cert.purpose].filter(Boolean).join(' · '))}</div>`:''}
       ${b.note?`<div class="small">“${esc(b.note)}”</div>`:''}
-      <div class="small">${esc(b.prName||'Cualquier sacerdote')}</div></div>
+      <div class="small">${esc(isCert(b.serv)?'Oficina parroquial':(b.prName||'Cualquier sacerdote'))}</div></div>
       ${b.status==='cancelada'||b.status==='completada'?'':`<div class="acts">${b.status==='pendiente'?`<button data-a="confirmada" data-id="${esc(b.id)}">Confirmar</button>`:''}<button data-a="completada" data-id="${esc(b.id)}">Marcar atendida</button><button data-a="cancelada" data-id="${esc(b.id)}">Cancelar</button>${gbtn(b,true)}</div>`}</div>`}
   $('#al').innerHTML=h;
   $('#al').querySelectorAll('[data-a]').forEach(bt=>bt.onclick=async()=>{bt.disabled=true;try{await Store.status(list.find(x=>x.id===bt.dataset.id),bt.dataset.a)}catch(e){}adminCitas(ab,p)})}
@@ -1037,7 +1058,7 @@ function adminHorario(ab,p){
   const pri=p.priests;
   ab.innerHTML=`<p class="note" style="margin-top:0">Los sábados desde las 12:00 del mediodía y todo el domingo no se reciben citas. Las horas que caigan en ese tiempo no aparecerán para reservar.</p><p class="small" style="margin:10px 0 0">Cada fila es un horario de atención. Si dos sacerdotes confiesan a la vez, añada una fila para cada uno.</p>
     <table class="hr"><thead><tr><th>Servicio</th><th>Días</th><th>Desde</th><th>Hasta</th><th>Cada (min)</th><th>Sacerdote</th><th></th></tr></thead><tbody>
-    ${p.hours.map((h,i)=>`<tr data-i="${i}"><td data-l="Servicio"><select data-k="s">${Object.entries(SERV).map(([k,v])=>`<option value="${k}" ${h.s===k?'selected':''}>${v.n}</option>`).join('')}</select></td>
+    ${p.hours.map((h,i)=>`<tr data-i="${i}"><td data-l="Servicio"><select data-k="s">${Object.entries(HSERV).map(([k,v])=>`<option value="${k}" ${h.s===k?'selected':''}>${v}</option>`).join('')}</select></td>
       <td data-l="Días"><div class="dk">${[1,2,3,4,5,6].map(d=>`<label title="${DOW[d]}"><input type="checkbox" data-day="${d}" ${h.days.includes(d)?'checked':''}>${DOWL[d]}</label>`).join('')}</div></td>
       <td data-l="Desde"><input type="time" data-k="a" value="${esc(h.a)}"></td><td data-l="Hasta"><input type="time" data-k="b" value="${esc(h.b)}"></td>
       <td data-l="Cada cuántos minutos"><input type="number" data-k="m" min="5" max="240" step="5" value="${esc(h.m)}" style="width:90px"></td>

@@ -9,7 +9,7 @@ const {getMessaging} = require('firebase-admin/messaging');
 initializeApp();
 const db = getFirestore();
 
-const SERV = {conf: 'Confesión', dir: 'Dirección Espiritual', unc: 'Unción de los Enfermos'};
+const SERV = {conf: 'Confesión', dir: 'Dirección Espiritual', unc: 'Unción de los Enfermos', c_bau: 'Certificado de Bautismo', c_pc: 'Certificado de Primera Comunión', c_conf: 'Certificado de Confirmación', c_mat: 'Certificado de Matrimonio'};
 const DIAS = ['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
 const MESES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 const fecha = s => { const [y,m,d] = s.split('-').map(Number); const t = new Date(Date.UTC(y,m-1,d)); return `${DIAS[t.getUTCDay()]} ${d} de ${MESES[m-1]}`; };
@@ -53,7 +53,7 @@ exports.nuevaCita = onDocumentCreated({document: 'bookings/{id}', region: 'us-ea
   if (b.email) {
     const filas = [
       ['Servicio', servicio], ['Parroquia', b.pName], ['Día', fecha(b.date)], ['Hora', hora(b.time)],
-      ['Sacerdote', b.prName || 'El sacerdote disponible'], ['Nombre', b.name], ['Teléfono', b.phone], ['Recibo', recibo]
+      String(b.serv).startsWith('c_') ? ['Lugar', 'Oficina parroquial (traiga identificación con foto)'] : ['Sacerdote', b.prName || 'El sacerdote disponible'], ['Nombre', b.name], ['Teléfono', b.phone], ['Recibo', recibo]
     ];
     await db.collection('mail').add({
       to: b.email,
