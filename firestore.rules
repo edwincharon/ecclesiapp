@@ -62,9 +62,11 @@ service cloud.firestore {
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.status == 'pendiente'
         && request.resource.data.keys().hasOnly(['id','pd','p','date','time','pr','serv','status','created','uid']);
-      allow update: if request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
-        && (atiende(resource.data.p)
-            || (request.auth != null && resource.data.uid == request.auth.uid && request.resource.data.status == 'cancelada'));
+      allow update: if (atiende(resource.data.p)
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','doc']))
+        || (request.auth != null && resource.data.uid == request.auth.uid
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+            && request.resource.data.status == 'cancelada');
       allow delete: if false;
     }
 
@@ -77,6 +79,16 @@ service cloud.firestore {
         && request.resource.data.name is string && request.resource.data.name.size() <= 120
         && request.resource.data.phone is string && request.resource.data.phone.size() <= 30;
       allow update, delete: if false;
+    }
+
+    // Certificados digitales (PDF): los sube la parroquia; solo los ve quien pidió la cita y la parroquia.
+    match /docs/{id} {
+      allow read: if request.auth != null
+        && (resource.data.uid == request.auth.uid || atiende(resource.data.p));
+      allow create, update: if atiende(request.resource.data.p)
+        && request.resource.data.file is string
+        && request.resource.data.file.size() < 1000000;
+      allow delete: if atiende(resource.data.p);
     }
 
     // Correos que envía la extensión "Trigger Email": solo los escribe el servidor.

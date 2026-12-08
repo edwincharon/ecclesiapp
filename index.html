@@ -535,6 +535,10 @@ dl.sum dt{color:var(--mute)}dl.sum dd{margin:0;font-weight:600}
 .avisos summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center;gap:10px;justify-content:space-between}
 .avisos[open]{padding-bottom:12px}
 .grp{font-family:Figtree,system-ui,sans-serif;font-size:13px;letter-spacing:.06em;color:var(--mute);margin:18px 0 0;font-weight:700}
+.docrow{align-items:center;margin-top:6px}.okd{font-weight:700;color:var(--ok);font-size:14px}
+.upl{display:inline-flex;align-items:center;min-height:40px;padding:6px 12px;border-radius:9px;border:1.5px dashed var(--vio);color:var(--vio);font-weight:600;cursor:pointer;background:var(--vio2)}
+.upl:focus-within{outline:3px solid var(--gold)}
+.dlb{border-color:var(--vio)!important;color:#fff!important;background:var(--vio)!important}
 .dh{font-family:"Cormorant Garamond",Georgia,serif;font-size:24px;margin:22px 0 4px}
 table.hr{width:100%;border-collapse:collapse;margin-top:10px;font-size:15px}
 table.hr th{text-align:start;color:var(--mute);font-weight:600;padding:6px 4px}
@@ -750,15 +754,24 @@ const Store={
     if(live){
       const u=fauth.currentUser;if(!u)return[];
       const list=docs(await T(fs.collection('bookings').where('uid','==',u.uid).get()));
-      await Promise.all(list.map(async b=>{try{const s=await T(fs.doc('slots/'+b.slot).get(),8000);b.status=s.exists?(s.data().status||'pendiente'):'cancelada'}catch(e){}}));
+      await Promise.all(list.map(async b=>{try{const s=await T(fs.doc('slots/'+b.slot).get(),8000);b.status=s.exists?(s.data().status||'pendiente'):'cancelada';b.hasDoc=!!(s.exists&&s.data().doc)}catch(e){}}));
       return list}
-    return (lsGet().bookings||[]).map(b=>{const s=(lsGet().slots||[]).find(x=>x.id===b.slot);return{...b,status:s?s.status:'cancelada'}})},
+    return (lsGet().bookings||[]).map(b=>{const s=(lsGet().slots||[]).find(x=>x.id===b.slot);return{...b,status:s?s.status:'cancelada',hasDoc:!!(s&&s.doc)}})},
   async parish(pid){
     if(live){
       const [bq,sq]=await Promise.all([T(fs.collection('bookings').where('p','==',pid).get()),T(fs.collection('slots').where('p','==',pid).get())]);
-      const m={};sq.docs.forEach(d=>m[d.id]=d.data().status);
-      return docs(bq).map(b=>({...b,status:m[b.slot]||'cancelada'}))}
-    return (lsGet().bookings||[]).filter(b=>b.p===pid).map(b=>{const s=(lsGet().slots||[]).find(x=>x.id===b.slot);return{...b,status:s?s.status:'cancelada'}})},
+      const m={},dc={};sq.docs.forEach(d=>{m[d.id]=d.data().status;dc[d.id]=!!d.data().doc});
+      return docs(bq).map(b=>({...b,status:m[b.slot]||'cancelada',hasDoc:!!dc[b.slot]}))}
+    return (lsGet().bookings||[]).filter(b=>b.p===pid).map(b=>{const s=(lsGet().slots||[]).find(x=>x.id===b.slot);return{...b,status:s?s.status:'cancelada',hasDoc:!!(s&&s.doc)}})},
+  async putDoc(b,f){
+    if(live){const bt=fs.batch();bt.set(fs.doc('docs/'+b.id),{p:b.p,uid:b.uid||'',name:f.name,file:f.data,size:f.size,at:Date.now()});bt.update(fs.doc('slots/'+b.slot),{doc:true});return T(bt.commit(),30000)}
+    const o=lsGet();(o.docs=o.docs||{})[b.id]={name:f.name,file:f.data};(o.slots||[]).forEach(x=>{if(x.id===b.slot)x.doc=true});lsSet(o)},
+  async getDoc(b){
+    if(live){const sn=await T(fs.doc('docs/'+b.id).get(),30000);return sn.exists?sn.data():null}
+    return (lsGet().docs||{})[b.id]||null},
+  async delDoc(b){
+    if(live){const bt=fs.batch();bt.delete(fs.doc('docs/'+b.id));bt.update(fs.doc('slots/'+b.slot),{doc:false});return T(bt.commit())}
+    const o=lsGet();if(o.docs)delete o.docs[b.id];(o.slots||[]).forEach(x=>{if(x.id===b.slot)x.doc=false});lsSet(o)},
   async status(b,status){
     if(live)return T(fs.doc('slots/'+b.slot).update({status}));
     const o=lsGet();(o.slots||[]).forEach(x=>{if(x.id===b.slot)x.status=status});lsSet(o)}
@@ -774,6 +787,18 @@ const Push={
     if(!token)throw new Error('No se pudo activar.');
     const tokens=[...new Set([...(me.tokens||[]),token])].slice(-5);
     await Staff.prefs({tokens});return token}};
+/* ---------- certificados digitales (PDF) ---------- */
+const MAXPDF=700*1024;
+const readPdf=file=>new Promise((ok,no)=>{
+  if(!file)return no(new Error('No escogió ningún archivo.'));
+  if(file.type!=='application/pdf'&&!/\.pdf$/i.test(file.name))return no(new Error('El archivo tiene que ser un PDF.'));
+  if(file.size>MAXPDF)return no(new Error('El PDF pesa '+Math.round(file.size/1024)+' KB. El máximo es 700 KB: escanéelo en blanco y negro o a menor resolución e intente de nuevo.'));
+  const r=new FileReader();r.onload=()=>ok({name:file.name,size:file.size,data:String(r.result)});r.onerror=()=>no(new Error('No se pudo leer el archivo.'));r.readAsDataURL(file)});
+function savePdf(d,fname){
+  const bin=atob(String(d.file).split(',')[1]||''),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
+  const url=URL.createObjectURL(new Blob([u],{type:'application/pdf'}));
+  const a=document.createElement('a');a.href=url;a.download=fname.replace(/[^\w áéíóúñÁÉÍÓÚÑü.-]/g,'')+'.pdf';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000)}
+
 /* ---------- Google Calendar ---------- */
 function gcal(b,forParish){
   const dur={conf:30,dir:60,unc:60}[b.serv]||30;
@@ -928,8 +953,12 @@ async function renderMine(){
   let list=[];try{list=await Store.mine()}catch(e){el.innerHTML='<div class="step"><p class="err">No se pudieron cargar sus citas.</p></div>';return}
   const today=ymd(new Date());list.sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
   const up=list.filter(b=>b.date>=today),past=list.filter(b=>b.date<today);
-  const card=b=>`<div class="bk"><div class="t">${esc(h12(b.time))}</div><div><div class="who">${esc((SERV[b.serv]?.n||'').toUpperCase())}<span class="st ${esc(b.status)}">${esc(b.status)}</span></div><div>${esc(longDate(b.date))} · ${esc(b.pName)}</div><div class="small">${esc(isCert(b.serv)?'Oficina parroquial':(b.prName||'Cualquier sacerdote'))}</div></div>${b.date>=today&&b.status!=='cancelada'&&b.status!=='completada'?`<div class="acts">${gbtn(b,false)}<button data-cancel="${esc(b.id)}">Cancelar cita</button></div>`:''}</div>`;
+  const card=b=>`<div class="bk"><div class="t">${esc(h12(b.time))}</div><div><div class="who">${esc((SERV[b.serv]?.n||'').toUpperCase())}<span class="st ${esc(b.status)}">${esc(b.status)}</span></div><div>${esc(longDate(b.date))} · ${esc(b.pName)}</div><div class="small">${esc(isCert(b.serv)?'Oficina parroquial':(b.prName||'Cualquier sacerdote'))}</div></div>${b.date>=today&&b.status!=='cancelada'&&b.status!=='completada'?`<div class="acts">${gbtn(b,false)}<button data-cancel="${esc(b.id)}">Cancelar cita</button></div>`:''}${isCert(b.serv)&&b.hasDoc?`<div class="acts"><button class="dlb" data-dl="${esc(b.id)}">Descargar certificado (PDF)</button></div>`:''}</div>`;
   el.innerHTML=`<div class="step"><h2>MIS CITAS</h2>${up.length?up.map(card).join(''):'<p>No tiene citas próximas.</p>'}${past.length?`<h3 class="dh">Anteriores</h3>${past.map(card).join('')}`:''}</div>`;
+  el.querySelectorAll('[data-dl]').forEach(bt=>bt.onclick=async()=>{
+    const b=list.find(x=>x.id===bt.dataset.dl),old=bt.textContent;bt.disabled=true;bt.textContent='Descargando…';
+    try{const d=await Store.getDoc(b);if(!d)throw 0;savePdf(d,'Certificado '+(SERV[b.serv]?.n||'').replace('Certificado de ','de ')+' - '+(b.cert?.who||''));bt.textContent=old}
+    catch(e){bt.textContent='No se pudo descargar. Intente de nuevo.'}bt.disabled=false});
   el.querySelectorAll('[data-cancel]').forEach(bt=>bt.onclick=async()=>{
     if(bt.dataset.sure!=='1'){bt.dataset.sure='1';bt.textContent='Toque otra vez para cancelar';return}
     bt.disabled=true;const b=list.find(x=>x.id===bt.dataset.cancel);
@@ -1050,9 +1079,16 @@ async function adminCitas(ab,p){
       ${b.cert?`<div>Certificado de: <b>${esc(b.cert.who)}</b></div><div class="small">${esc([b.cert.birth&&'Nac.: '+b.cert.birth,b.cert.parents&&'Padres: '+b.cert.parents,b.cert.when&&'Fecha: '+b.cert.when,b.cert.purpose&&'Para: '+b.cert.purpose].filter(Boolean).join(' · '))}</div>`:''}
       ${b.note?`<div class="small">“${esc(b.note)}”</div>`:''}
       <div class="small">${esc(isCert(b.serv)?'Oficina parroquial':(b.prName||'Cualquier sacerdote'))}</div></div>
-      ${b.status==='cancelada'||b.status==='completada'?'':`<div class="acts">${b.status==='pendiente'?`<button data-a="confirmada" data-id="${esc(b.id)}">Confirmar</button>`:''}<button data-a="completada" data-id="${esc(b.id)}">Marcar atendida</button><button data-a="cancelada" data-id="${esc(b.id)}">Cancelar</button>${gbtn(b,true)}</div>`}</div>`}
+      ${b.status==='cancelada'||b.status==='completada'?'':`<div class="acts">${b.status==='pendiente'?`<button data-a="confirmada" data-id="${esc(b.id)}">Confirmar</button>`:''}<button data-a="completada" data-id="${esc(b.id)}">Marcar atendida</button><button data-a="cancelada" data-id="${esc(b.id)}">Cancelar</button>${gbtn(b,true)}</div>`}
+      ${b.cert&&b.status!=='cancelada'?`<div class="acts docrow">${b.hasDoc?'<span class="okd">Certificado digital subido</span>':''}<label class="upl">${b.hasDoc?'Reemplazar PDF':'Subir certificado (PDF)'}<input type="file" accept="application/pdf,.pdf" data-up="${esc(b.id)}" hidden></label>${b.hasDoc?`<button data-deldoc="${esc(b.id)}">Quitar PDF</button>`:''}<span class="small upmsg" id="um-${esc(b.id)}"></span></div>`:''}</div>`}
   $('#al').innerHTML=h;
-  $('#al').querySelectorAll('[data-a]').forEach(bt=>bt.onclick=async()=>{bt.disabled=true;try{await Store.status(list.find(x=>x.id===bt.dataset.id),bt.dataset.a)}catch(e){}adminCitas(ab,p)})}
+  $('#al').querySelectorAll('[data-a]').forEach(bt=>bt.onclick=async()=>{bt.disabled=true;try{await Store.status(list.find(x=>x.id===bt.dataset.id),bt.dataset.a)}catch(e){}adminCitas(ab,p)});
+  $('#al').querySelectorAll('[data-up]').forEach(inp=>inp.onchange=async()=>{
+    const b=list.find(x=>x.id===inp.dataset.up),msg=document.getElementById('um-'+b.id);msg.textContent='Subiendo…';
+    try{const f=await readPdf(inp.files[0]);await Store.putDoc(b,f);adminCitas(ab,p)}catch(e){msg.textContent=e.message||'No se pudo subir el PDF.';msg.style.color='var(--red)'}});
+  $('#al').querySelectorAll('[data-deldoc]').forEach(bt=>bt.onclick=async()=>{
+    if(bt.dataset.sure!=='1'){bt.dataset.sure='1';bt.textContent='Toque otra vez para quitarlo';return}
+    bt.disabled=true;try{await Store.delDoc(list.find(x=>x.id===bt.dataset.deldoc))}catch(e){}adminCitas(ab,p)})}
 
 function adminDatos(ab,p){
   ab.innerHTML=`<label class="f" for="dn">Nombre de la parroquia</label><input type="text" id="dn" value="${esc(p.name)}">
