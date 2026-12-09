@@ -1034,12 +1034,13 @@ async function renderAdmin(){
   if(adm.p==='__dio'&&isCoord()){renderDio(el);el.insertAdjacentHTML('afterbegin',bar);el.querySelectorAll('[data-out]').forEach(b=>b.onclick=logout);return}
   const p=par(adm.p)||par(me.p);if(!p){adm.p=null;return renderAdmin()}
   el.innerHTML=`${bar}<div class="step"><div class="done"><h2>${esc(p.town)}</h2>${isCoord()?'<button class="link" id="chg">Cambiar parroquia</button>':''}</div><p class="small" style="margin:4px 0 0">${esc(p.name)}</p>
-    <div class="sub">${[['citas','Citas'],['datos','Datos'],['horario','Horarios'],['libres','Días libres']].map(([k,n])=>`<button data-t="${k}" aria-pressed="${adm.tab===k}">${n}</button>`).join('')}</div><div id="ab"></div></div>`;
+    <div class="sub">${[['citas','Citas'],['certs','Certificados'],['datos','Datos'],['horario','Horarios'],['libres','Días libres']].map(([k,n])=>`<button data-t="${k}" aria-pressed="${adm.tab===k}">${n}</button>`).join('')}</div><div id="ab"></div></div>`;
   el.querySelectorAll('[data-out]').forEach(b=>b.onclick=logout);
   if($('#chg'))$('#chg').onclick=()=>{adm.p=null;renderAdmin()};
   el.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{adm.tab=b.dataset.t;renderAdmin()});
   const ab=$('#ab');
   if(adm.tab==='citas')return adminCitas(ab,p);
+  if(adm.tab==='certs')return adminCitas(ab,p,true);
   if(adm.tab==='datos')return adminDatos(ab,p);
   if(adm.tab==='libres')return adminLibres(ab,p);
   adminHorario(ab,p)}
@@ -1062,13 +1063,16 @@ function bindAvisos(ab,p){
   const ph=$('#avPush');if(ph)ph.onclick=async()=>{ph.disabled=true;ph.textContent='Activando…';try{await Push.enable();adminCitas(ab,p)}catch(e){$('#avErr').textContent=e.message||'No se pudo activar.';ph.disabled=false;ph.textContent='Recibir avisos en este celular'}};
 }
 
-async function adminCitas(ab,p){
-  ab.innerHTML=avisosCard(p)+`<div class="row" style="margin-top:${me&&me.p===p.id?'14px':'0'}"><label for="af" class="small">Desde</label><input type="date" id="af" value="${esc(adm.from)}" style="width:auto;padding:9px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);min-height:44px"><button class="btn ghost" id="rf">Actualizar</button></div><div id="al"><p class="small">Cargando citas…</p></div>`;
-  bindAvisos(ab,p);
-  $('#af').onchange=e=>{adm.from=e.target.value||ymd(new Date());adminCitas(ab,p)};$('#rf').onclick=()=>adminCitas(ab,p);
-  let list=[];try{list=await Store.parish(p.id)}catch(e){$('#al').innerHTML='<p class="err">No se pudieron cargar las citas.</p>';return}
-  list=list.filter(b=>b.date>=adm.from).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
-  if(!list.length){$('#al').innerHTML='<p>No hay citas desde esa fecha.</p>';return}
+async function adminCitas(ab,p,co){
+  if(co)ab.innerHTML=`<p class="small" style="margin:0 0 6px">Todas las solicitudes de certificados de esta parroquia, de cualquier fecha. Las pendientes salen primero.</p><div class="row" style="margin-top:0"><button class="btn ghost" id="rf">Actualizar</button></div><div id="al"><p class="small">Cargando solicitudes…</p></div>`;
+  else ab.innerHTML=avisosCard(p)+`<div class="row" style="margin-top:${me&&me.p===p.id?'14px':'0'}"><label for="af" class="small">Desde</label><input type="date" id="af" value="${esc(adm.from)}" style="width:auto;padding:9px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);min-height:44px"><button class="btn ghost" id="rf">Actualizar</button></div><div id="al"><p class="small">Cargando citas…</p></div>`;
+  if(!co){bindAvisos(ab,p);$('#af').onchange=e=>{adm.from=e.target.value||ymd(new Date());adminCitas(ab,p,co)}}
+  $('#rf').onclick=()=>adminCitas(ab,p,co);
+  let list=[];try{list=await Store.parish(p.id)}catch(e){console.warn('citas',e);$('#al').innerHTML='<p class="err">No se pudieron cargar las citas'+(e&&e.code?' ('+esc(e.code)+')':'')+'. Recargue la página e intente de nuevo.</p>';return}
+  const open=b=>b.status==='pendiente'||b.status==='confirmada';
+  list=co?list.filter(b=>isCert(b.serv)).sort((a,b)=>(open(b)-open(a))||(a.date+a.time).localeCompare(b.date+b.time))
+         :list.filter(b=>b.date>=adm.from).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
+  if(!list.length){$('#al').innerHTML=co?'<p>Todavía no hay solicitudes de certificados en esta parroquia.</p>':'<p>No hay citas desde esa fecha.</p>';return}
   let h='',last='';
   for(const b of list){
     if(b.date!==last){h+=`<h3 class="dh">${esc(longDate(b.date))}</h3>`;last=b.date}
@@ -1082,13 +1086,13 @@ async function adminCitas(ab,p){
       ${b.status==='cancelada'||b.status==='completada'?'':`<div class="acts">${b.status==='pendiente'?`<button data-a="confirmada" data-id="${esc(b.id)}">Confirmar</button>`:''}<button data-a="completada" data-id="${esc(b.id)}">Marcar atendida</button><button data-a="cancelada" data-id="${esc(b.id)}">Cancelar</button>${gbtn(b,true)}</div>`}
       ${b.cert&&b.status!=='cancelada'?`<div class="acts docrow">${b.hasDoc?'<span class="okd">Certificado digital subido</span>':''}<label class="upl">${b.hasDoc?'Reemplazar PDF':'Subir certificado (PDF)'}<input type="file" accept="application/pdf,.pdf" data-up="${esc(b.id)}" hidden></label>${b.hasDoc?`<button data-deldoc="${esc(b.id)}">Quitar PDF</button>`:''}<span class="small upmsg" id="um-${esc(b.id)}"></span></div>`:''}</div>`}
   $('#al').innerHTML=h;
-  $('#al').querySelectorAll('[data-a]').forEach(bt=>bt.onclick=async()=>{bt.disabled=true;try{await Store.status(list.find(x=>x.id===bt.dataset.id),bt.dataset.a)}catch(e){}adminCitas(ab,p)});
+  $('#al').querySelectorAll('[data-a]').forEach(bt=>bt.onclick=async()=>{bt.disabled=true;try{await Store.status(list.find(x=>x.id===bt.dataset.id),bt.dataset.a)}catch(e){}adminCitas(ab,p,co)});
   $('#al').querySelectorAll('[data-up]').forEach(inp=>inp.onchange=async()=>{
     const b=list.find(x=>x.id===inp.dataset.up),msg=document.getElementById('um-'+b.id);msg.textContent='Subiendo…';
-    try{const f=await readPdf(inp.files[0]);await Store.putDoc(b,f);adminCitas(ab,p)}catch(e){msg.textContent=e.message||'No se pudo subir el PDF.';msg.style.color='var(--red)'}});
+    try{const f=await readPdf(inp.files[0]);await Store.putDoc(b,f);adminCitas(ab,p,co)}catch(e){msg.textContent=e.message||'No se pudo subir el PDF.';msg.style.color='var(--red)'}});
   $('#al').querySelectorAll('[data-deldoc]').forEach(bt=>bt.onclick=async()=>{
     if(bt.dataset.sure!=='1'){bt.dataset.sure='1';bt.textContent='Toque otra vez para quitarlo';return}
-    bt.disabled=true;try{await Store.delDoc(list.find(x=>x.id===bt.dataset.deldoc))}catch(e){}adminCitas(ab,p)})}
+    bt.disabled=true;try{await Store.delDoc(list.find(x=>x.id===bt.dataset.deldoc))}catch(e){}adminCitas(ab,p,co)})}
 
 function adminDatos(ab,p){
   ab.innerHTML=`<label class="f" for="dn">Nombre de la parroquia</label><input type="text" id="dn" value="${esc(p.name)}">
