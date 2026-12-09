@@ -902,7 +902,10 @@ async function certPdf(b,p,d){
     g.text(306,y,m.t,'tb',21,'#1d1724','center');y+=34;
     const intro=`El que suscribe${d.signer?', '+d.signer+',':''} CERTIFICA que en el Libro de ${m.libro} de esta Parroquia consta la siguiente partida:`;
     wrapText(intro,'tr',12.5,470).forEach(l=>{g.text(71,y,l,'tr',12.5);y+=17});y+=12;
-    [['book','Libro núm.'],['folio','Folio'],['num','Número'],...m.fields].forEach(([k,lab])=>{const v=d[k];if(!v)return;
+    if(d.book||d.folio||d.num){
+      [['LIBRO NÚM.',d.book,71],['FOLIO:',d.folio,250],['NÚMERO:',d.num,410]].forEach(([l,v,x])=>{if(!v)return;const w=measure(l,'tb',10.5);g.text(x,y,l,'tb',10.5,'#4d4558');g.text(x+w+8,y,v,'tr',12.5)});
+      y+=21}
+    m.fields.forEach(([k,lab])=>{const v=d[k];if(!v)return;
       const lines=wrapText(v,'tr',12.5,290),ll=wrapText((lab.endsWith('.')?lab:lab+':').toUpperCase(),'tb',10.5,165);
       ll.forEach((l,i)=>g.text(71,y+i*14,l,'tb',10.5,'#4d4558'));
       lines.forEach((l,i)=>{g.text(250,y+i*16,l,'tr',12.5);});
