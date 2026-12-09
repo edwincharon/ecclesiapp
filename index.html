@@ -860,33 +860,41 @@ const FONTS={tr:['F1','Times-Roman','"Times New Roman", Times, serif',''],tb:['F
 let _mctx=null;
 const measure=(s,f,size)=>{if(!_mctx)_mctx=document.createElement('canvas').getContext('2d');const F=FONTS[f];_mctx.font=F[3]+size+'px '+F[2];return _mctx.measureText(String(s)).width};
 function wrapText(s,f,size,maxW){const out=[];String(s||'').split('\n').forEach(par=>{let line='';par.split(/\s+/).forEach(w=>{const t=line?line+' '+w:w;if(measure(t,f,size)>maxW&&line){out.push(line);line=w}else line=t});out.push(line)});return out}
-function makePdf(draw){
+const DIO_LOGO={arecibo:{src:'escudo-arecibo.jpg',w:458,h:520}};
+const _logoCache={};
+async function loadLogo(did){const L=DIO_LOGO[did];if(!L)return null;
+  if(!_logoCache[did]){_logoCache[did]=fetch(L.src).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(buf=>{const u=new Uint8Array(buf);let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return{...L,data:s}}).catch(()=>null)}
+  return _logoCache[did]}
+function makePdf(draw,imgs=[]){
   const H=792,ops=[];const col=c=>{const n=parseInt(c.slice(1),16);return[(n>>16&255)/255,(n>>8&255)/255,(n&255)/255].map(v=>v.toFixed(3)).join(' ')};
   const g={
     text(x,y,s,f='tr',size=12,c='#1d1724',align='left'){const w=measure(s,f,size);const X=align==='center'?x-w/2:align==='right'?x-w:x;ops.push(`BT /${FONTS[f][0]} ${size} Tf ${col(c)} rg ${X.toFixed(2)} ${(H-y).toFixed(2)} Td (${winAnsi(s)}) Tj ET`);return w},
     line(x1,y1,x2,y2,w=1,c='#1d1724'){ops.push(`${w} w ${col(c)} RG ${x1} ${H-y1} m ${x2} ${H-y2} l S`)},
     rect(x,y,w,h,lw=1,c='#1d1724'){ops.push(`${lw} w ${col(c)} RG ${x} ${H-y-h} ${w} ${h} re S`)},
     fillRect(x,y,w,h,c){ops.push(`${col(c)} rg ${x} ${H-y-h} ${w} ${h} re f`)},
+    image(name,x,y,w,h){ops.push(`q ${w.toFixed(2)} 0 0 ${h.toFixed(2)} ${x.toFixed(2)} ${(H-y-h).toFixed(2)} cm /${name} Do Q`)},
     circle(cx,cy,r,lw=1,c='#1d1724'){const k=0.5523*r,Y=H-cy;ops.push(`${lw} w ${col(c)} RG ${cx+r} ${Y} m ${cx+r} ${Y+k} ${cx+k} ${Y+r} ${cx} ${Y+r} c ${cx-k} ${Y+r} ${cx-r} ${Y+k} ${cx-r} ${Y} c ${cx-r} ${Y-k} ${cx-k} ${Y-r} ${cx} ${Y-r} c ${cx+k} ${Y-r} ${cx+r} ${Y-k} ${cx+r} ${Y} c S`)}};
   draw(g);
   const content=ops.join('\n');
   const objs=['<< /Type /Catalog /Pages 2 0 R >>','<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
-    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << '+Object.values(FONTS).map((F,i)=>`/${F[0]} ${5+i} 0 R`).join(' ')+' >> >> /Contents 4 0 R >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << '+Object.values(FONTS).map((F,i)=>`/${F[0]} ${5+i} 0 R`).join(' ')+' >>'+(imgs.length?' /XObject << '+imgs.map((m,i)=>`/${m.name} ${5+Object.keys(FONTS).length+i} 0 R`).join(' ')+' >>':'')+' >> /Contents 4 0 R >>',
     `<< /Length ${content.length} >>\nstream\n${content}\nendstream`,
-    ...Object.values(FONTS).map(F=>`<< /Type /Font /Subtype /Type1 /BaseFont /${F[1]} /Encoding /WinAnsiEncoding >>`)];
+    ...Object.values(FONTS).map(F=>`<< /Type /Font /Subtype /Type1 /BaseFont /${F[1]} /Encoding /WinAnsiEncoding >>`),
+    ...imgs.map(m=>`<< /Type /XObject /Subtype /Image /Width ${m.w} /Height ${m.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${m.data.length} >>\nstream\n${m.data}\nendstream`)];
   let out='%PDF-1.4\n%\xE2\xE3\xCF\xD3\n';const offs=[];
   objs.forEach((o,i)=>{offs.push(out.length);out+=`${i+1} 0 obj\n${o}\nendobj\n`});
   const xr=out.length;
   out+=`xref\n0 ${objs.length+1}\n0000000000 65535 f \n`+offs.map(o=>String(o).padStart(10,'0')+' 00000 n \n').join('');
   out+=`trailer\n<< /Size ${objs.length+1} /Root 1 0 R >>\nstartxref\n${xr}\n%%EOF`;
   return out}
-function certPdf(b,p,d){
+async function certPdf(b,p,d){
+  const logo=await loadLogo(p.d);
   const m=CMODEL[b.serv],dio=(dioc(p.d)?.name||'').toUpperCase(),V='#4a2a6a',GOLD='#9a7420';
   return makePdf(g=>{
     g.rect(28,28,556,736,2,V);g.rect(34,34,544,724,0.6,GOLD);
-    // cruz
-    g.line(306,52,306,80,2.2,V);g.line(296,61,316,61,2.2,V);
     let y=100;
+    if(logo){const lh=78,lw=lh*logo.w/logo.h;g.image('Im1',306-lw/2,46,lw,lh);y=142}
+    else{g.line(306,52,306,80,2.2,V);g.line(296,61,316,61,2.2,V)}
     g.text(306,y,dio,'hb',10,'#655c70','center');y+=22;
     g.text(306,y,p.name,'tb',17,V,'center');y+=18;
     g.text(306,y,p.town+', Puerto Rico'+(p.phone?' · Tel. '+p.phone:''),'tr',11,'#4d4558','center');y+=20;
@@ -898,17 +906,17 @@ function certPdf(b,p,d){
       const lines=wrapText(v,'tr',12.5,290),ll=wrapText((lab.endsWith('.')?lab:lab+':').toUpperCase(),'tb',10.5,165);
       ll.forEach((l,i)=>g.text(71,y+i*14,l,'tb',10.5,'#4d4558'));
       lines.forEach((l,i)=>{g.text(250,y+i*16,l,'tr',12.5);});
-      y+=Math.max(lines.length*16,ll.length*14)+7});
+      y+=Math.max(lines.length*16,ll.length*14)+5});
     y+=14;
     const close=`Y para que así conste, a petición de la parte interesada${d.purpose?' y para fines de '+d.purpose.toLowerCase():''}, se expide el presente certificado en ${p.town}, Puerto Rico, a ${d.issued}.`;
     wrapText(close,'tr',12.5,470).forEach(l=>{g.text(71,y,l,'tr',12.5);y+=17});
-    const sy=Math.max(y+70,640);
+    const sy=Math.min(Math.max(y+58,630),696);
     g.circle(150,sy-12,38,0.8,'#a99fb3');g.text(150,sy-9,'Sello parroquial','ti',9,'#8a8094','center');
     g.line(330,sy,540,sy,0.8,'#1d1724');
     g.text(435,sy+16,d.signer||'','tb',12,'#1d1724','center');
     g.text(435,sy+31,d.cargo,'tr',11,'#4d4558','center');
     g.text(306,748,'Recibo '+b.id.slice(-8).toUpperCase()+' · Expedido con EcclesiApp','hr',8,'#8a8094','center');
-  })}
+  },logo?[{name:'Im1',...logo}]:[])}
 
 /* ---------- Google Calendar ---------- */
 function gcal(b,forParish){
@@ -1227,13 +1235,13 @@ async function certForm(ab,p,b,co){
     </form>`;
   const read=()=>{ab.querySelectorAll('[data-k]').forEach(i=>d[i.dataset.k]=i.value.trim());return d};
   const fname=()=>(m.t.charAt(0)+m.t.slice(1).toLowerCase()).replace('bautismo','Bautismo').replace('primera comunión','Primera Comunión').replace('confirmación','Confirmación').replace('matrimonio','Matrimonio')+' - '+(d.who||d.husband||'');
-  const build=()=>{const pdf=certPdf(b,p,read());return{data:'data:application/pdf;base64,'+btoa(pdf),size:pdf.length}};
+  const build=async()=>{const pdf=await certPdf(b,p,read());return{data:'data:application/pdf;base64,'+btoa(pdf),size:pdf.length}};
   $('#cfBack').onclick=()=>adminCitas(ab,p,co);
-  $('#cfDl').onclick=()=>{try{savePdf({file:build().data},fname())}catch(e){$('#cfErr').textContent='No se pudo crear el PDF.'}};
+  $('#cfDl').onclick=async()=>{try{savePdf({file:(await build()).data},fname())}catch(e){$('#cfErr').textContent='No se pudo crear el PDF.'}};
   $('#cf').onsubmit=async e=>{e.preventDefault();const go=$('#cfGo');
     read();if(!(d.who||d.husband)){$('#cfErr').textContent='Falta el nombre en el certificado.';return}
     go.disabled=true;go.textContent='Generando…';
-    try{const f=build();if(f.size>MAXPDF)throw new Error('big');await Store.putDoc(b,{name:fname()+'.pdf',size:f.size,data:f.data,fill:{...d}});
+    try{const f=await build();if(f.size>MAXPDF)throw new Error('big');await Store.putDoc(b,{name:fname()+'.pdf',size:f.size,data:f.data,fill:{...d}});
       adm.flash='El certificado de '+(d.who||d.husband)+' quedó listo. La persona ya puede descargarlo en MIS CITAS.';adminCitas(ab,p,co)}
     catch(er){$('#cfErr').textContent='No se pudo guardar el certificado. Revise la conexión e intente de nuevo.';go.disabled=false;go.textContent='Generar PDF y enviarlo al feligrés'}}}
 
