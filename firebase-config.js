@@ -13,3 +13,6 @@ self.FIREBASE_CONFIG = {
 // Clave para los avisos push (Firebase → Configuración del proyecto → Cloud Messaging →
 // Certificados push web → "Par de claves"). Déjela en null si todavía no usa avisos.
 self.FIREBASE_VAPID_KEY = null;
+
+// App Check (opcional): clave de sitio de reCAPTCHA v3. Vea el README, paso 10. Déjela en null si no lo usa.
+self.APPCHECK_SITE_KEY = null;

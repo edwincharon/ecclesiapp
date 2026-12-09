@@ -62,11 +62,13 @@ service cloud.firestore {
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.status == 'pendiente'
         && request.resource.data.keys().hasOnly(['id','pd','p','date','time','pr','serv','status','created','uid']);
+      // La parroquia cambia el estado (y marca si canceló ella, con su motivo).
+      // La persona solo puede confirmar que va o cancelar su propia cita.
       allow update: if (atiende(resource.data.p)
-            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','doc']))
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','doc','cby','motivo']))
         || (request.auth != null && resource.data.uid == request.auth.uid
-            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
-            && request.resource.data.status == 'cancelada');
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','asiste'])
+            && (request.resource.data.status == resource.data.status || request.resource.data.status == 'cancelada'));
       allow delete: if false;
     }
 
@@ -89,6 +91,18 @@ service cloud.firestore {
         && request.resource.data.file is string
         && request.resource.data.file.size() < 1000000;
       allow delete: if atiende(resource.data.p);
+    }
+
+    // Registro de certificados expedidos (para descargar en Excel).
+    match /registro/{id} {
+      allow read: if request.auth != null && atiende(resource.data.p);
+      allow create, update: if atiende(request.resource.data.p);
+      allow delete: if atiende(resource.data.p);
+    }
+
+    // Firma del sacerdote y sello parroquial: solo el personal de esa parroquia.
+    match /firmas/{pid} {
+      allow read, write: if atiende(pid);
     }
 
     // Correos que envía la extensión "Trigger Email": solo los escribe el servidor.

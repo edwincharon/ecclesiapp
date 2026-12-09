@@ -399,8 +399,17 @@ function hoy(){
 }
 const NOM={morado:'Morado',verde:'Verde',blanco:'Blanco',rojo:'Rojo',rosado:'Rosado'};
 const TOP={morado:'#4a2a6a',verde:'#1f6040',blanco:'#7d6114',rojo:'#9e1b2f',rosado:'#a8456a'};
-try{const h=hoy();document.documentElement.dataset.lit=h.col;window.LIT={...h,label:NOM[h.col]};
-  const mt=document.querySelector('meta[name=theme-color]');if(mt)mt.content=TOP[h.col]}catch(e){}
+function aplicar(){try{const h=hoy();document.documentElement.dataset.lit=h.col;window.LIT={...h,label:NOM[h.col]};
+  const mt=document.querySelector('meta[name=theme-color]');if(mt)mt.content=TOP[h.col];
+  const e=document.getElementById('lit');if(e){e.lastChild.textContent='Hoy: '+h.name+' · '+NOM[h.col];e.hidden=false}}catch(e){}}
+aplicar();
+/* Años nuevos del Ordo: se toman de la página de la Liturgia de las Horas cuando usted los publique allí. */
+const Y=new Date().getFullYear(),ORDO_URL='https://edwincharon.github.io/liturgia-de-las-horas/';
+if(!DATA[Y]){
+  try{const c=localStorage.getItem('ecclesiapp:ordo:'+Y);if(c){DATA[Y]=c;aplicar()}}catch(e){}
+  if(!DATA[Y]&&window.fetch)fetch(ORDO_URL,{cache:'no-cache'}).then(r=>r.ok?r.text():'').then(t=>{
+    const m=new RegExp('\\b'+Y+':`([^`]*)`').exec(t);if(m&&m[1].includes('|')){DATA[Y]=m[1];try{localStorage.setItem('ecclesiapp:ordo:'+Y,m[1])}catch(e){}aplicar()}}).catch(()=>{});
+}
 })();
 </script>
 
@@ -504,7 +513,9 @@ dl.sum dt{color:var(--mute)}dl.sum dd{margin:0;font-weight:600}
   <section class="view" id="v-book"></section>
   <section class="view" id="v-mine" hidden></section>
   <section class="view" id="v-admin" hidden></section>
+  <section class="view" id="v-priv" hidden></section>
 </main>
+<footer class="foot"><button class="link" data-priv>Privacidad</button><span>EcclesiApp</span></footer>
 </div>
 
 <style>
@@ -517,7 +528,8 @@ dl.sum dt{color:var(--mute)}dl.sum dd{margin:0;font-weight:600}
 .st.cancelada{background:var(--redbg);color:var(--red)}
 .st.completada{background:var(--line);color:var(--mute)}
 .bk .acts{grid-column:2;display:flex;gap:8px;flex-wrap:wrap}
-.bk .acts button{min-height:40px;padding:6px 12px;border-radius:9px;border:1.5px solid var(--line);background:var(--card);font-weight:600}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+.acts button,.bk .acts button{min-height:40px;padding:6px 12px;border-radius:9px;border:1.5px solid var(--line);background:var(--card);font-weight:600}
 .gc{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:6px 12px;border-radius:9px;border:1.5px solid var(--line);background:var(--card);font-weight:600;color:var(--vio);text-decoration:none}
 .gcb{display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none}
 .who-bar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px;padding:6px 14px;background:var(--vio2);border-radius:12px;font-weight:600}
@@ -542,6 +554,39 @@ dl.sum dt{color:var(--mute)}dl.sum dd{margin:0;font-weight:600}
 .g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 10px}.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 10px}
 @media(max-width:600px){.g2{grid-template-columns:1fr}}
 .fillb{border-color:var(--vio)!important;color:var(--vio)!important;font-weight:700!important}
+.pcard{margin-top:12px;display:grid;gap:10px;background:var(--vio2);border-radius:12px;padding:12px 14px}
+.walk{margin:6px 0 0;padding-left:18px}.walk li{margin:2px 0}
+.pc-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.prep{margin-top:12px;background:var(--vio2);border-radius:12px;padding:4px 14px}
+.prep summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center;color:var(--vio)}
+.prep[open]{padding-bottom:10px}.prep ul{padding-left:18px}.prep li{margin:4px 0}
+.prog{display:flex;gap:4px;list-style:none;padding:0;margin:8px 0 0;counter-reset:s}
+.prog li{flex:1;font-size:12px;text-align:center;padding:6px 2px 0;border-top:4px solid var(--line);color:var(--mute)}
+.prog li.on{border-color:var(--vio);color:var(--ink);font-weight:700}
+.remind{background:light-dark(#fff3d6,#3d3014);border-radius:10px;padding:8px 10px;align-items:center}
+.st.preparando{background:light-dark(#e8ecfb,#1c2238);color:light-dark(#2c45a0,#9db0ff)}
+.st.listo{background:light-dark(#e2f4ea,#173326);color:var(--ok)}
+.st+.st{margin-left:4px}
+.tools{margin-top:12px}.btn.red-o{border-color:var(--red);color:var(--red)}
+.wkbar{flex-wrap:nowrap!important;align-items:center}.wkbar b{font-size:16px;flex:1;text-align:center}.wkbar .btn{flex:0 0 auto!important;min-width:48px;padding:10px 14px}
+.wk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:14px}
+.wd{border:1px solid var(--line);border-radius:10px;padding:6px;min-height:120px;background:var(--card)}
+.wd.today{border-color:var(--vio);box-shadow:inset 0 0 0 1px var(--vio)}
+.wdh{font-size:13px;color:var(--mute);margin-bottom:4px}.wdh b{color:var(--ink);font-size:16px}
+.wi{font-size:12.5px;line-height:1.3;background:var(--vio2);border-left:3px solid var(--vio);border-radius:6px;padding:4px 6px;margin-top:4px;overflow-wrap:anywhere}
+.wi.s-pendiente{border-left-color:var(--gold)}.wi.s-completada{opacity:.6}
+.wnone{margin:4px 0 0}
+@media(max-width:700px){.wk{grid-template-columns:1fr}.wd{min-height:0}}
+.firrow{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;border-top:1px solid var(--line);padding:10px 0}
+.firimg{display:block;max-height:60px;max-width:220px;margin-top:6px;border:1px solid var(--line);border-radius:6px;background:#fff}
+.kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin-top:14px}
+.kpis div{background:var(--vio2);border-radius:12px;padding:10px 12px;display:grid}.kpis b{font-size:26px;color:var(--vio);line-height:1.1}.kpis span{font-size:13px;color:var(--mute)}
+.bars{display:grid;gap:4px;margin-top:6px}.bar{display:grid;grid-template-columns:36px 1fr 36px;gap:8px;align-items:center;font-size:13px}
+.bt{background:var(--line);border-radius:4px;height:12px;overflow:hidden}.bt i{display:block;height:100%;background:var(--vio);border-radius:4px}.bn{text-align:right;font-variant-numeric:tabular-nums}
+.scroll{overflow-x:auto}
+.qrbox{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-top:10px}.qrbox svg{width:150px;height:150px;border:1px solid var(--line);border-radius:10px;flex:none}.qrbox>div{flex:1 1 220px}
+.foot{display:flex;justify-content:center;gap:10px;align-items:center;padding:4px 16px 18px;font-size:13px;color:var(--mute)}.foot .link{min-height:32px;padding:4px}
+.priv p{margin:10px 0}
 .dh{font-family:"Cormorant Garamond",Georgia,serif;font-size:24px;margin:22px 0 4px}
 table.hr{width:100%;border-collapse:collapse;margin-top:10px;font-size:15px}
 table.hr th{text-align:start;color:var(--mute);font-weight:600;padding:6px 4px}
@@ -564,6 +609,7 @@ table.hr td{padding:6px 4px;vertical-align:top;border-top:1px solid var(--line)}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-check-compat.js"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -729,6 +775,7 @@ const Auth={
     if(live){const u=fauth.currentUser;if(!u||u.isAnonymous)return null;const sn=await T(fs.doc('staff/'+u.uid).get());return sn.exists?{key:sn.id,...sn.data()}:null}
     const ss=sesGet();return ss&&ss.key?((lsGet().staff||{})[ss.key]||null):null}};
 
+const _firCache={};
 const Store={
   async loadCat(){
     if(live){
@@ -757,27 +804,43 @@ const Store={
     if(live){
       const u=fauth.currentUser;if(!u)return[];
       const list=docs(await T(fs.collection('bookings').where('uid','==',u.uid).get()));
-      await Promise.all(list.map(async b=>{try{const s=await T(fs.doc('slots/'+b.slot).get(),8000);b.status=s.exists?(s.data().status||'pendiente'):'cancelada';b.hasDoc=!!(s.exists&&s.data().doc)}catch(e){}}));
+      await Promise.all(list.map(async b=>{try{const s=await T(fs.doc('slots/'+b.slot).get(),8000);b.status=s.exists?(s.data().status||'pendiente'):'cancelada';b.hasDoc=!!(s.exists&&s.data().doc);if(s.exists){b.asiste=!!s.data().asiste;b.cby=s.data().cby||'';b.motivo=s.data().motivo||''}}catch(e){}}));
       return list}
-    return (lsGet().bookings||[]).map(b=>{const s=(lsGet().slots||[]).find(x=>x.id===b.slot);return{...b,status:s?s.status:'cancelada',hasDoc:!!(s&&s.doc)}})},
+    return (lsGet().bookings||[]).map(b=>{const s=(lsGet().slots||[]).find(x=>x.id===b.slot);return{...b,status:s?s.status:'cancelada',hasDoc:!!(s&&s.doc),asiste:!!(s&&s.asiste),cby:s&&s.cby||'',motivo:s&&s.motivo||''}})},
+  async attend(b){
+    if(live)return T(fs.doc('slots/'+b.slot).update({asiste:true}));
+    const o=lsGet();(o.slots||[]).forEach(x=>{if(x.id===b.slot)x.asiste=true});lsSet(o)},
   async parish(pid){
     if(live){
       const [bq,sq]=await Promise.all([T(fs.collection('bookings').where('p','==',pid).get()),T(fs.collection('slots').where('p','==',pid).get())]);
-      const m={},dc={};sq.docs.forEach(d=>{m[d.id]=d.data().status;dc[d.id]=!!d.data().doc});
-      return docs(bq).map(b=>({...b,status:m[b.slot]||'cancelada',hasDoc:!!dc[b.slot]}))}
-    return (lsGet().bookings||[]).filter(b=>b.p===pid).map(b=>{const s=(lsGet().slots||[]).find(x=>x.id===b.slot);return{...b,status:s?s.status:'cancelada',hasDoc:!!(s&&s.doc)}})},
+      const m={};sq.docs.forEach(d=>m[d.id]=d.data());
+      return docs(bq).map(b=>{const x=m[b.slot]||{};return{...b,status:x.status||'cancelada',hasDoc:!!x.doc,asiste:!!x.asiste,cby:x.cby||'',motivo:x.motivo||''}})}
+    return (lsGet().bookings||[]).filter(b=>b.p===pid).map(b=>{const s=(lsGet().slots||[]).find(x=>x.id===b.slot)||{};return{...b,status:s.status||'cancelada',hasDoc:!!s.doc,asiste:!!s.asiste,cby:s.cby||'',motivo:s.motivo||''}})},
   async putDoc(b,f){
-    if(live){const bt=fs.batch();bt.set(fs.doc('docs/'+b.id),{p:b.p,uid:b.uid||'',name:f.name,file:f.data,size:f.size,fill:f.fill||null,at:Date.now()});bt.update(fs.doc('slots/'+b.slot),{doc:true});return T(bt.commit(),30000)}
-    const o=lsGet();(o.docs=o.docs||{})[b.id]={name:f.name,file:f.data,fill:f.fill||null};(o.slots||[]).forEach(x=>{if(x.id===b.slot)x.doc=true});lsSet(o)},
+    if(live){const bt=fs.batch();bt.set(fs.doc('docs/'+b.id),{p:b.p,uid:b.uid||'',name:f.name,file:f.data,size:f.size,fill:f.fill||null,at:Date.now()});bt.update(fs.doc('slots/'+b.slot),{doc:true,status:'listo'});return T(bt.commit(),30000)}
+    const o=lsGet();(o.docs=o.docs||{})[b.id]={name:f.name,file:f.data,fill:f.fill||null};(o.slots||[]).forEach(x=>{if(x.id===b.slot){x.doc=true;x.status='listo'}});lsSet(o)},
   async getDoc(b){
     if(live){const sn=await T(fs.doc('docs/'+b.id).get(),30000);return sn.exists?sn.data():null}
     return (lsGet().docs||{})[b.id]||null},
   async delDoc(b){
     if(live){const bt=fs.batch();bt.delete(fs.doc('docs/'+b.id));bt.update(fs.doc('slots/'+b.slot),{doc:false});return T(bt.commit())}
     const o=lsGet();if(o.docs)delete o.docs[b.id];(o.slots||[]).forEach(x=>{if(x.id===b.slot)x.doc=false});lsSet(o)},
-  async status(b,status){
-    if(live)return T(fs.doc('slots/'+b.slot).update({status}));
-    const o=lsGet();(o.slots||[]).forEach(x=>{if(x.id===b.slot)x.status=status});lsSet(o)}
+  async putReg(b,d){
+    const r={p:b.p,tipo:SERV[b.serv]?.n||'',who:d.who||[d.husband,d.wife].filter(Boolean).join(' y '),book:d.book||'',folio:d.folio||'',num:d.num||'',date:d.date||'',signer:d.signer||'',purpose:d.purpose||'',issued:d.issued||'',solicitante:b.name||'',at:Date.now()};
+    if(live)return T(fs.doc('registro/'+b.id).set(r));
+    const o=lsGet();(o.registro=o.registro||{})[b.id]=r;lsSet(o)},
+  async listReg(pid){
+    if(live)return docs(await T(fs.collection('registro').where('p','==',pid).get()));
+    return Object.values(lsGet().registro||{}).filter(r=>r.p===pid)},
+  async getFirmas(pid){
+    if(!_firCache[pid])_firCache[pid]=(async()=>{if(live){const sn=await T(fs.doc('firmas/'+pid).get());return sn.exists?sn.data():{}}return (lsGet().firmas||{})[pid]||{}})();
+    return _firCache[pid]},
+  async setFirmas(pid,f){_firCache[pid]=Promise.resolve(f);
+    if(live)return T(fs.doc('firmas/'+pid).set(f));
+    const o=lsGet();(o.firmas=o.firmas||{})[pid]=f;lsSet(o)},
+  async status(b,status,extra){
+    if(live)return T(fs.doc('slots/'+b.slot).update({status,...(extra||{})}));
+    const o=lsGet();(o.slots||[]).forEach(x=>{if(x.id===b.slot)Object.assign(x,{status},extra||{})});lsSet(o)}
 };
 
 /* Avisos push en el celular (Firebase Cloud Messaging) */
@@ -866,29 +929,38 @@ async function loadLogo(did){const L=DIO_LOGO[did];if(!L)return null;
   if(!_logoCache[did]){_logoCache[did]=fetch(L.src).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(buf=>{const u=new Uint8Array(buf);let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return{...L,data:s}}).catch(()=>null)}
   return _logoCache[did]}
 function makePdf(draw,imgs=[]){
-  const H=792,ops=[];const col=c=>{const n=parseInt(c.slice(1),16);return[(n>>16&255)/255,(n>>8&255)/255,(n&255)/255].map(v=>v.toFixed(3)).join(' ')};
+  const H=792,pages=[[]];let ops=pages[0];const col=c=>{const n=parseInt(c.slice(1),16);return[(n>>16&255)/255,(n>>8&255)/255,(n&255)/255].map(v=>v.toFixed(3)).join(' ')};
   const g={
+    newPage(){ops=[];pages.push(ops)},
     text(x,y,s,f='tr',size=12,c='#1d1724',align='left'){const w=measure(s,f,size);const X=align==='center'?x-w/2:align==='right'?x-w:x;ops.push(`BT /${FONTS[f][0]} ${size} Tf ${col(c)} rg ${X.toFixed(2)} ${(H-y).toFixed(2)} Td (${winAnsi(s)}) Tj ET`);return w},
     line(x1,y1,x2,y2,w=1,c='#1d1724'){ops.push(`${w} w ${col(c)} RG ${x1} ${H-y1} m ${x2} ${H-y2} l S`)},
     rect(x,y,w,h,lw=1,c='#1d1724'){ops.push(`${lw} w ${col(c)} RG ${x} ${H-y-h} ${w} ${h} re S`)},
-    fillRect(x,y,w,h,c){ops.push(`${col(c)} rg ${x} ${H-y-h} ${w} ${h} re f`)},
+    fillRect(x,y,w,h,c){ops.push(`${col(c)} rg ${x.toFixed(2)} ${(H-y-h).toFixed(2)} ${w.toFixed(2)} ${h.toFixed(2)} re f`)},
     image(name,x,y,w,h){ops.push(`q ${w.toFixed(2)} 0 0 ${h.toFixed(2)} ${x.toFixed(2)} ${(H-y-h).toFixed(2)} cm /${name} Do Q`)},
     circle(cx,cy,r,lw=1,c='#1d1724'){const k=0.5523*r,Y=H-cy;ops.push(`${lw} w ${col(c)} RG ${cx+r} ${Y} m ${cx+r} ${Y+k} ${cx+k} ${Y+r} ${cx} ${Y+r} c ${cx-k} ${Y+r} ${cx-r} ${Y+k} ${cx-r} ${Y} c ${cx-r} ${Y-k} ${cx-k} ${Y-r} ${cx} ${Y-r} c ${cx+k} ${Y-r} ${cx+r} ${Y-k} ${cx+r} ${Y} c S`)}};
   draw(g);
-  const content=ops.join('\n');
-  const objs=['<< /Type /Catalog /Pages 2 0 R >>','<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
-    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << '+Object.values(FONTS).map((F,i)=>`/${F[0]} ${5+i} 0 R`).join(' ')+' >>'+(imgs.length?' /XObject << '+imgs.map((m,i)=>`/${m.name} ${5+Object.keys(FONTS).length+i} 0 R`).join(' ')+' >>':'')+' >> /Contents 4 0 R >>',
-    `<< /Length ${content.length} >>\nstream\n${content}\nendstream`,
+  const nF=Object.keys(FONTS).length,base=3+nF+imgs.length;
+  const res='/Resources << /Font << '+Object.values(FONTS).map((F,i)=>`/${F[0]} ${3+i} 0 R`).join(' ')+' >>'+(imgs.length?' /XObject << '+imgs.map((m,i)=>`/${m.name} ${3+nF+i} 0 R`).join(' ')+' >>':'')+' >>';
+  const objs=['<< /Type /Catalog /Pages 2 0 R >>',`<< /Type /Pages /Kids [${pages.map((_,i)=>`${base+i*2} 0 R`).join(' ')}] /Count ${pages.length} >>`,
     ...Object.values(FONTS).map(F=>`<< /Type /Font /Subtype /Type1 /BaseFont /${F[1]} /Encoding /WinAnsiEncoding >>`),
     ...imgs.map(m=>`<< /Type /XObject /Subtype /Image /Width ${m.w} /Height ${m.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${m.data.length} >>\nstream\n${m.data}\nendstream`)];
+  pages.forEach((pg,i)=>{const c=pg.join('\n');objs.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] ${res} /Contents ${base+i*2+1} 0 R >>`,`<< /Length ${c.length} >>\nstream\n${c}\nendstream`)});
   let out='%PDF-1.4\n%\xE2\xE3\xCF\xD3\n';const offs=[];
   objs.forEach((o,i)=>{offs.push(out.length);out+=`${i+1} 0 obj\n${o}\nendobj\n`});
   const xr=out.length;
   out+=`xref\n0 ${objs.length+1}\n0000000000 65535 f \n`+offs.map(o=>String(o).padStart(10,'0')+' 00000 n \n').join('');
   out+=`trailer\n<< /Size ${objs.length+1} /Root 1 0 R >>\nstartxref\n${xr}\n%%EOF`;
   return out}
+/* imágenes JPEG (firma, sello) desde un archivo o un data URL */
+const jpegFromDataUrl=u=>atob(String(u).split(',')[1]||'');
+function imageToJpeg(file,maxW=700){return new Promise((ok,no)=>{if(!file||!/^image\//.test(file.type))return no(new Error('Escoja una imagen (foto o escaneo).'));
+  const url=URL.createObjectURL(file),img=new Image();img.onload=()=>{const sc=Math.min(1,maxW/img.width),w=Math.round(img.width*sc),h=Math.round(img.height*sc);
+    const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,w,h);x.drawImage(img,0,0,w,h);URL.revokeObjectURL(url);
+    ok({src:c.toDataURL('image/jpeg',0.85),w,h})};img.onerror=()=>no(new Error('No se pudo leer la imagen.'));img.src=url})}
 async function certPdf(b,p,d){
-  const logo=await loadLogo(p.d);
+  const logo=await loadLogo(p.d);let fir={};try{fir=await Store.getFirmas(p.id)||{}}catch(e){}
+  const sp=p.priests.find(x=>prDisp(x.name)===d.signer),sig=sp&&fir.sigs&&fir.sigs[sp.id],seal=fir.seal;
+  const imgs=[];if(logo)imgs.push({name:'Im1',...logo});if(sig)imgs.push({name:'Im2',w:sig.w,h:sig.h,data:jpegFromDataUrl(sig.src)});if(seal)imgs.push({name:'Im3',w:seal.w,h:seal.h,data:jpegFromDataUrl(seal.src)});
   const m=CMODEL[b.serv],dio=(dioc(p.d)?.name||'').toUpperCase(),V='#4a2a6a',GOLD='#9a7420';
   return makePdf(g=>{
     g.rect(28,28,556,736,2,V);g.rect(34,34,544,724,0.6,GOLD);
@@ -915,12 +987,36 @@ async function certPdf(b,p,d){
     const close=`Y para que así conste, a petición de la parte interesada${d.purpose?' y para fines de '+d.purpose.toLowerCase():''}, se expide el presente certificado en ${p.town}, Puerto Rico, a ${d.issued}.`;
     wrapText(close,'tr',12.5,470).forEach(l=>{g.text(71,y,l,'tr',12.5);y+=17});
     const sy=Math.min(Math.max(y+58,630),696);
-    g.circle(150,sy-12,38,0.8,'#a99fb3');g.text(150,sy-9,'Sello parroquial','ti',9,'#8a8094','center');
+    if(seal){const sz=84,r=seal.w/seal.h,w=r>=1?sz:sz*r,h=r>=1?sz/r:sz;g.image('Im3',150-w/2,sy-12-h/2,w,h)}
+    else{g.circle(150,sy-12,38,0.8,'#a99fb3');g.text(150,sy-9,'Sello parroquial','ti',9,'#8a8094','center')}
+    if(sig){const mh=46,mw=190,r=sig.w/sig.h;let w=mw,h=mw/r;if(h>mh){h=mh;w=mh*r}g.image('Im2',435-w/2,sy-h-2,w,h)}
     g.line(330,sy,540,sy,0.8,'#1d1724');
     g.text(435,sy+16,d.signer||'','tb',12,'#1d1724','center');
     g.text(435,sy+31,d.cargo,'tr',11,'#4d4558','center');
     g.text(306,748,'Recibo '+b.id.slice(-8).toUpperCase()+' · Expedido con EcclesiApp','hr',8,'#8a8094','center');
-  },logo?[{name:'Im1',...logo}]:[])}
+  },imgs)}
+
+/* ---------- estados, mapa y preparación ---------- */
+const ST_LABEL={pendiente:'Pendiente',confirmada:'Confirmada',completada:'Atendida',cancelada:'Cancelada',preparando:'En preparación',listo:'Listo'};
+const CERT_STEPS=[['pendiente','Recibido'],['preparando','En preparación'],['listo','Listo'],['completada','Entregado']];
+const stLabel=b=>isCert(b.serv)?((CERT_STEPS.find(x=>x[0]===b.status)||[0,ST_LABEL[b.status]||b.status])[1]):(ST_LABEL[b.status]||b.status);
+function certProgress(b){if(b.status==='cancelada')return'';const i=Math.max(0,CERT_STEPS.findIndex(x=>x[0]===(b.status==='confirmada'?'preparando':b.status)));
+  return`<ol class="prog" aria-label="Estado del certificado">${CERT_STEPS.map(([k,n],j)=>`<li class="${j<=i?'on':''}">${n}</li>`).join('')}</ol>`}
+const mapsUrl=p=>'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent([p.addr,p.name,p.town,'Puerto Rico'].filter(Boolean).join(', '));
+const mapBtn=(p,cls)=>`<a class="${cls||'gc'}" href="${esc(mapsUrl(p))}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="9.5" r="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>Cómo llegar</a>`;
+function parishCard(p){
+  const w=String(p.walkin||'').split('\n').map(x=>x.trim()).filter(Boolean);
+  return`<div class="pcard">${w.length?`<div><b class="grp" style="margin:0">SIN CITA</b><ul class="walk">${w.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`:''}
+    <div class="pc-row">${p.addr?`<span class="small">${esc(p.addr)}</span>`:''}${mapBtn(p)}${p.phone?`<a class="gc" href="${esc(telHref(p.phone))}">Llamar · <span style="white-space:nowrap">${esc(p.phone)}</span></a>`:''}</div></div>`}
+const PREP=`<details class="prep"><summary>Prepararme para la confesión</summary>
+  <p><b>Antes de ir.</b> Busque unos minutos de silencio. Pida al Espíritu Santo luz para reconocer sus pecados y confianza en la misericordia de Dios.</p>
+  <p><b>Examen de conciencia</b> (unas preguntas para ayudarle):</p>
+  <ul><li><b>Con Dios:</b> ¿He rezado con constancia? ¿He faltado a Misa los domingos o días de precepto sin motivo grave? ¿He usado el nombre de Dios sin respeto?</li>
+  <li><b>Con los demás:</b> ¿He honrado a mis padres y cuidado de mi familia? ¿He guardado rencor o no he querido perdonar? ¿He mentido, criticado o dañado la fama de alguien? ¿He tomado lo que no es mío o he sido injusto?</li>
+  <li><b>Conmigo mismo:</b> ¿He vivido con pureza de pensamiento y de obra? ¿Me he dejado llevar por la pereza, el orgullo, la envidia o los excesos?</li></ul>
+  <p><b>Al llegar.</b> Salude al sacerdote, diga cuánto tiempo hace de su última confesión y confiese sus pecados con sencillez. Escuche el consejo y la penitencia, rece el acto de contrición y reciba la absolución.</p>
+  <p><b>Acto de contrición</b><br><i>Señor mío Jesucristo, Dios y Hombre verdadero, Creador, Padre y Redentor mío; por ser Vos quien sois, Bondad infinita, y porque os amo sobre todas las cosas, me pesa de todo corazón haberos ofendido; también me pesa porque podéis castigarme con las penas del infierno. Ayudado de vuestra divina gracia, propongo firmemente nunca más pecar, confesarme y cumplir la penitencia que me fuere impuesta. Amén.</i></p>
+  <p class="small">Después de la confesión, cumpla pronto la penitencia y dé gracias a Dios.</p></details>`;
 
 /* ---------- Google Calendar ---------- */
 function gcal(b,forParish){
@@ -971,7 +1067,8 @@ async function renderBook(){
       <p>La parroquia recibió su solicitud. Le avisarán al teléfono que dejó si hace falta algún cambio. Puede ver el estado en <b>Mis citas</b>.</p>
       <dl class="sum"><dt>Servicio</dt><dd>${esc(SERV[b.serv].n)}</dd><dt>Parroquia</dt><dd>${esc(b.pName)}</dd><dt>Día</dt><dd>${esc(longDate(b.date))}</dd><dt>Hora</dt><dd>${esc(h12(b.time))}</dd><dt>${isCert(b.serv)?'Lugar':'Sacerdote'}</dt><dd>${esc(isCert(b.serv)?'Oficina parroquial':(b.prName||'El sacerdote disponible'))}</dd><dt>Nombre</dt><dd>${esc(b.name)}</dd><dt>Teléfono</dt><dd>${esc(b.phone)}</dd>${b.email?`<dt>Correo</dt><dd style="overflow-wrap:anywhere">${esc(b.email)}</dd>`:''}<dt>Recibo</dt><dd>${esc(b.id.slice(-8).toUpperCase())}</dd></dl>
       ${b.email?`<p class="small">${live?`Le enviamos una copia de este recibo a ${esc(b.email)}. Si no la ve, busque en Spam o Promociones.`:`En el modo de demostración no se envían correos.`} Guarde también este número de recibo.</p>`:''}
-      <div class="row">${gbtn(b,false,'btn ghost gcb')}<button class="btn" id="again">Hacer otra reserva</button></div></div>`;
+      ${b.serv==='conf'?PREP:''}
+      <div class="row">${gbtn(b,false,'btn ghost gcb')}${par(b.p)?mapBtn(par(b.p),'btn ghost gcb'):''}<button class="btn" id="again">Hacer otra reserva</button></div></div>`;
     $('#again').onclick=()=>{Object.assign(st,{s:null,pr:null,date:null,time:null,done:null});renderBook()};return}
   let h='';
   // 1 diócesis (si solo hay una activa, se escoge sola)
@@ -990,7 +1087,7 @@ async function renderBook(){
       <div class="towns">${Object.keys(by).map(t=>`<details class="town" ${q?'open':''}><summary><span>${esc(t)}</span><em>${by[t].length} ${by[t].length===1?'parroquia':'parroquias'}</em></summary><div class="tl">${by[t].map(p=>`<button class="tp" data-p="${esc(p.id)}">${esc(p.name)}</button>`).join('')}</div></details>`).join('')||'<p class="small">No hay parroquias con ese nombre.</p>'}</div></div>`;
     el.innerHTML=h;return}
   const p=par(st.p);
-  h+=doneStep(2,'Parroquia',esc(p.name)+' · '+esc(p.town),'p');
+  h+=doneStep(2,'Parroquia',esc(p.name)+' · '+esc(p.town),'p').replace(/<\/div><\/div>$/,'</div>'+parishCard(p)+'</div>');
   // 3 servicio
   if(!st.s){
     h+=`<div class="step">${stepHead(3,'¿Qué necesita?')}${GROUPS.map(([g,t])=>`<h3 class="grp">${t}</h3><div class="grid" style="margin-top:8px">${Object.entries(SERV).filter(([,v])=>v.g===g).map(([k,v])=>`<button class="opt" data-s="${k}"><b>${v.n}</b><span>${v.d}</span></button>`).join('')}</div>`).join('')}</div>`;
@@ -1029,6 +1126,7 @@ async function renderBook(){
       <label class="f" for="cf">FECHA APROXIMADA ${st.s==='c_mat'?'DE LA BODA':'DEL SACRAMENTO'}</label><input type="text" id="cf" placeholder="Ej.: junio de 1995">
       <label class="f" for="cu">¿PARA QUÉ LO NECESITA?</label><select id="cu"><option>Matrimonio</option><option>Ser padrino o madrina</option><option>Primera Comunión</option><option>Confirmación</option><option>Trámite personal</option><option>Otro</option></select>`:''}
       ${c?'':`<label class="f" for="fx">${u?'¿ALGO QUE EL SACERDOTE DEBA SABER?':'COMENTARIO'} <span class="small">Opcional.</span></label><textarea id="fx" maxlength="400"></textarea>`}
+      <p class="small" style="margin:12px 0 0">Sus datos solo los ve su parroquia. <button type="button" class="link" data-priv style="min-height:0;padding:0">Cómo cuidamos sus datos</button></p>
       <div class="err" id="ferr" role="alert"></div>
       <div class="row"><button class="btn" type="submit" id="fsend">Solicitar cita para el ${esc(longDate(st.date))} a las ${esc(h12(st.time))}</button></div></form>`}
   el.innerHTML=h;
@@ -1053,7 +1151,7 @@ async function submit(p,prName){
     const taken=await Store.taken(p.id,st.date);
     if(!slotsFor(p,st.s,st.date,st.pr,taken).includes(st.time)){$('#ferr').textContent='Esa hora se acaba de ocupar. Escoja otra.';st.time=null;btn.disabled=false;loadTimes(p);return}
     const id=rid(),slot={id:'s'+id,pd:p.id+'_'+st.date,p:p.id,date:st.date,time:st.time,pr:st.pr||'',serv:st.s,status:'pendiente',created:Date.now()};
-    const b={id,slot:slot.id,p:p.id,pName:p.name+' · '+p.town,d:st.d,serv:st.s,date:st.date,time:st.time,pr:st.pr||'',prName,name,phone,email,note:v('#fx'),status:'pendiente',created:Date.now(),
+    const b={id,tok:rid()+rid(),slot:slot.id,p:p.id,pName:p.name+' · '+p.town,d:st.d,serv:st.s,date:st.date,time:st.time,pr:st.pr||'',prName,name,phone,email,note:v('#fx'),status:'pendiente',created:Date.now(),
       unc:st.s==='unc'?{who:v('#uw'),place:v('#ul'),addr:v('#ua')}:null,
       cert:isCert(st.s)?{who:v('#cw'),birth:v('#cb'),parents:v('#cp'),when:v('#cf'),purpose:v('#cu')}:null};
     if(b.cert&&!b.cert.who){$('#ferr').textContent='Escriba el nombre de la persona en el certificado.';btn.disabled=false;btn.textContent='Intentar otra vez';return}
@@ -1076,12 +1174,18 @@ async function renderMine(){
   let list=[];try{list=await Store.mine()}catch(e){el.innerHTML='<div class="step"><p class="err">No se pudieron cargar sus citas.</p></div>';return}
   const today=ymd(new Date());list.sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
   const up=list.filter(b=>b.date>=today),past=list.filter(b=>b.date<today);
-  const card=b=>`<div class="bk"><div class="t">${esc(h12(b.time))}</div><div><div class="who">${esc((SERV[b.serv]?.n||'').toUpperCase())}<span class="st ${esc(b.status)}">${esc(b.status)}</span></div><div>${esc(longDate(b.date))} · ${esc(b.pName)}</div><div class="small">${esc(isCert(b.serv)?'Oficina parroquial':(b.prName||'Cualquier sacerdote'))}</div></div>${b.date>=today&&b.status!=='cancelada'&&b.status!=='completada'?`<div class="acts">${gbtn(b,false)}<button data-cancel="${esc(b.id)}">Cancelar cita</button></div>`:''}${isCert(b.serv)&&b.hasDoc?`<div class="acts"><button class="dlb" data-dl="${esc(b.id)}">Descargar certificado (PDF)</button></div>`:''}</div>`;
+  const soon=b=>{const t=parseYmd(b.date);const[hh,mm]=b.time.split(':').map(Number);t.setHours(hh,mm);const d=t-Date.now();return d>-36e5&&d<48*36e5};
+  const card=b=>`<div class="bk"><div class="t">${esc(h12(b.time))}</div><div><div class="who">${esc((SERV[b.serv]?.n||'').toUpperCase())}<span class="st ${esc(b.status)}">${esc(stLabel(b))}</span>${b.asiste&&b.status!=='cancelada'?'<span class="st confirmada">Usted confirmó que va</span>':''}</div><div>${esc(longDate(b.date))} · ${esc(b.pName)}</div><div class="small">${esc(isCert(b.serv)?'Oficina parroquial':(b.prName||'Cualquier sacerdote'))}</div>
+    ${isCert(b.serv)?certProgress(b):''}${b.status==='cancelada'&&b.cby==='parroquia'?`<div class="note warn" style="margin-top:8px">La parroquia canceló esta cita${b.motivo?': '+esc(b.motivo):''}. Puede hacer otra reserva cuando guste.</div>`:''}
+    ${b.serv==='conf'&&b.date>=today&&b.status!=='cancelada'?PREP:''}</div>
+    ${b.date>=today&&soon(b)&&!b.asiste&&['pendiente','confirmada'].includes(b.status)&&!isCert(b.serv)?`<div class="acts remind"><span><b>Su cita es pronto.</b> ¿Va a poder ir?</span><button class="dlb" data-att="${esc(b.id)}">Confirmo que voy</button><button data-cancel="${esc(b.id)}">No puedo ir</button></div>`:''}
+    ${b.date>=today&&b.status!=='cancelada'&&b.status!=='completada'?`<div class="acts">${gbtn(b,false)}${par(b.p)?mapBtn(par(b.p)):''}<button data-cancel="${esc(b.id)}">Cancelar cita</button></div>`:''}${isCert(b.serv)&&b.hasDoc?`<div class="acts"><button class="dlb" data-dl="${esc(b.id)}">Descargar certificado (PDF)</button></div>`:''}</div>`;
   el.innerHTML=`<div class="step"><h2>MIS CITAS</h2>${up.length?up.map(card).join(''):'<p>No tiene citas próximas.</p>'}${past.length?`<h3 class="dh">Anteriores</h3>${past.map(card).join('')}`:''}</div>`;
   el.querySelectorAll('[data-dl]').forEach(bt=>bt.onclick=async()=>{
     const b=list.find(x=>x.id===bt.dataset.dl),old=bt.textContent;bt.disabled=true;bt.textContent='Descargando…';
     try{const d=await Store.getDoc(b);if(!d)throw 0;savePdf(d,'Certificado '+(SERV[b.serv]?.n||'').replace('Certificado de ','de ')+' - '+(b.cert?.who||''));bt.textContent=old}
     catch(e){bt.textContent='No se pudo descargar. Intente de nuevo.'}bt.disabled=false});
+  el.querySelectorAll('[data-att]').forEach(bt=>bt.onclick=async()=>{bt.disabled=true;try{await Store.attend(list.find(x=>x.id===bt.dataset.att))}catch(e){}renderMine()});
   el.querySelectorAll('[data-cancel]').forEach(bt=>bt.onclick=async()=>{
     if(bt.dataset.sure!=='1'){bt.dataset.sure='1';bt.textContent='Toque otra vez para cancelar';return}
     bt.disabled=true;const b=list.find(x=>x.id===bt.dataset.cancel);
@@ -1154,16 +1258,18 @@ async function renderAdmin(){
     el.querySelectorAll('[data-out]').forEach(b=>b.onclick=logout);
     $('#ap').onchange=e=>{adm.p=e.target.value||null;adm.tab='citas';renderAdmin()};
     $('#goDio').onclick=()=>{adm.p='__dio';renderAdmin()};return}
+  if(adm.p==='__stats'&&isCoord()){renderStats(el);el.insertAdjacentHTML('afterbegin',bar);el.querySelectorAll('[data-out]').forEach(b=>b.onclick=logout);return}
   if(adm.p==='__dio'&&isCoord()){renderDio(el);el.insertAdjacentHTML('afterbegin',bar);el.querySelectorAll('[data-out]').forEach(b=>b.onclick=logout);return}
   const p=par(adm.p)||par(me.p);if(!p){adm.p=null;return renderAdmin()}
   el.innerHTML=`${bar}<div class="step"><div class="done"><h2>${esc(p.town)}</h2>${isCoord()?'<button class="link" id="chg">Cambiar parroquia</button>':''}</div><p class="small" style="margin:4px 0 0">${esc(p.name)}</p>
-    <div class="sub">${[['citas','Citas'],['certs','Certificados'],['datos','Datos'],['horario','Horarios'],['libres','Días libres']].map(([k,n])=>`<button data-t="${k}" aria-pressed="${adm.tab===k}">${n}</button>`).join('')}</div><div id="ab"></div></div>`;
+    <div class="sub">${[['citas','Citas'],['semana','Semana'],['certs','Certificados'],['datos','Datos'],['horario','Horarios'],['libres','Días libres']].map(([k,n])=>`<button data-t="${k}" aria-pressed="${adm.tab===k}">${n}</button>`).join('')}</div><div id="ab"></div></div>`;
   el.querySelectorAll('[data-out]').forEach(b=>b.onclick=logout);
   if($('#chg'))$('#chg').onclick=()=>{adm.p=null;renderAdmin()};
   el.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{adm.tab=b.dataset.t;renderAdmin()});
   const ab=$('#ab');
   if(adm.tab==='citas')return adminCitas(ab,p);
   if(adm.tab==='certs')return adminCitas(ab,p,true);
+  if(adm.tab==='semana')return adminSemana(ab,p);
   if(adm.tab==='datos')return adminDatos(ab,p);
   if(adm.tab==='libres')return adminLibres(ab,p);
   adminHorario(ab,p)}
@@ -1188,9 +1294,11 @@ function bindAvisos(ab,p){
 
 async function adminCitas(ab,p,co){
   const flash=adm.flash?`<div class="note" role="status" style="margin:0 0 10px"><b>Listo.</b> ${esc(adm.flash)}</div>`:'';adm.flash='';
-  if(co)ab.innerHTML=flash+`<p class="small" style="margin:0 0 6px">Todas las solicitudes de certificados de esta parroquia, de cualquier fecha. Las pendientes salen primero.</p><div class="row" style="margin-top:0"><button class="btn ghost" id="rf">Actualizar</button></div><div id="al"><p class="small">Cargando solicitudes…</p></div>`;
-  else ab.innerHTML=avisosCard(p)+`<div class="row" style="margin-top:${me&&me.p===p.id?'14px':'0'}"><label for="af" class="small">Desde</label><input type="date" id="af" value="${esc(adm.from)}" style="width:auto;padding:9px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);min-height:44px"><button class="btn ghost" id="rf">Actualizar</button></div><div id="al"><p class="small">Cargando citas…</p></div>`;
-  if(!co){bindAvisos(ab,p);$('#af').onchange=e=>{adm.from=e.target.value||ymd(new Date());adminCitas(ab,p,co)}}
+  if(co)ab.innerHTML=flash+`<p class="small" style="margin:0 0 6px">Todas las solicitudes de certificados de esta parroquia, de cualquier fecha. Las pendientes salen primero.</p><div class="row" style="margin-top:0"><button class="btn ghost" id="rf">Actualizar</button><button class="btn ghost" id="regCsv">Descargar registro (Excel)</button></div><p class="small" id="regMsg"></p><div id="al"><p class="small">Cargando solicitudes…</p></div>`;
+  else ab.innerHTML=flash+avisosCard(p)+`<div class="row" style="margin-top:${me&&me.p===p.id?'14px':'0'}"><label for="af" class="small">Desde</label><input type="date" id="af" value="${esc(adm.from)}" style="width:auto;padding:9px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);min-height:44px"><button class="btn ghost" id="rf">Actualizar</button></div><div id="al"><p class="small">Cargando citas…</p></div>`;
+  if(co)$('#regCsv').onclick=()=>registroCsv(p);
+  if(!co){bindAvisos(ab,p);ab.querySelector('#al').insertAdjacentHTML('beforebegin',`<div class="row tools"><button class="btn ghost" id="agPdf">Agenda del día en PDF</button><button class="btn ghost red-o" id="noPuedo">Hoy no puedo atender</button></div><div id="npBox"></div>`);
+    $('#agPdf').onclick=()=>agendaPdf(p,adm.from,$('#agPdf'));$('#noPuedo').onclick=()=>noPuedoForm(ab,p);$('#af').onchange=e=>{adm.from=e.target.value||ymd(new Date());adminCitas(ab,p,co)}}
   $('#rf').onclick=()=>adminCitas(ab,p,co);
   let list=[];try{list=await Store.parish(p.id)}catch(e){console.warn('citas',e);$('#al').innerHTML='<p class="err">No se pudieron cargar las citas'+(e&&e.code?' ('+esc(e.code)+')':'')+'. Recargue la página e intente de nuevo.</p>';return}
   const open=b=>b.status==='pendiente'||b.status==='confirmada';
@@ -1201,13 +1309,13 @@ async function adminCitas(ab,p,co){
   for(const b of list){
     if(b.date!==last){h+=`<h3 class="dh">${esc(longDate(b.date))}</h3>`;last=b.date}
     const u=b.unc;
-    h+=`<div class="bk"><div class="t">${esc(h12(b.time))}</div><div><div class="who">${esc(SERV[b.serv]?.n)}<span class="st ${esc(b.status)}">${esc(b.status)}</span></div>
+    h+=`<div class="bk"><div class="t">${esc(h12(b.time))}</div><div><div class="who">${esc(SERV[b.serv]?.n)}<span class="st ${esc(b.status)}">${esc(stLabel(b))}</span>${b.asiste&&b.status!=='cancelada'?'<span class="st confirmada">Confirmó que va</span>':''}</div>
       <div>${esc(b.name)} · <a href="${esc(telHref(b.phone))}" style="white-space:nowrap">${esc(b.phone)}</a></div>${b.email?`<div class="small" style="overflow-wrap:anywhere">${esc(b.email)}</div>`:''}
       ${u?`<div>Enfermo: <b>${esc(u.who)}</b> · ${esc(u.place)}</div><div class="small">${esc(u.addr)}</div>`:''}
       ${b.cert?`<div>Certificado de: <b>${esc(b.cert.who)}</b></div><div class="small">${esc([b.cert.birth&&'Nac.: '+b.cert.birth,b.cert.parents&&'Padres: '+b.cert.parents,b.cert.when&&'Fecha: '+b.cert.when,b.cert.purpose&&'Para: '+b.cert.purpose].filter(Boolean).join(' · '))}</div>`:''}
       ${b.note?`<div class="small">“${esc(b.note)}”</div>`:''}
       <div class="small">${esc(isCert(b.serv)?'Oficina parroquial':(b.prName||'Cualquier sacerdote'))}</div></div>
-      ${b.status==='cancelada'||b.status==='completada'?'':`<div class="acts">${b.status==='pendiente'?`<button data-a="confirmada" data-id="${esc(b.id)}">Confirmar</button>`:''}<button data-a="completada" data-id="${esc(b.id)}">Marcar atendida</button><button data-a="cancelada" data-id="${esc(b.id)}">Cancelar</button>${gbtn(b,true)}</div>`}
+      ${b.status==='cancelada'||b.status==='completada'?'':isCert(b.serv)?`<div class="acts">${b.status==='pendiente'||b.status==='confirmada'?`<button data-a="preparando" data-id="${esc(b.id)}">En preparación</button>`:''}${b.status!=='listo'?`<button data-a="listo" data-id="${esc(b.id)}">Listo para recoger</button>`:''}<button data-a="completada" data-id="${esc(b.id)}">Entregado</button><button data-a="cancelada" data-id="${esc(b.id)}">Cancelar</button>${gbtn(b,true)}</div>`:`<div class="acts">${b.status==='pendiente'?`<button data-a="confirmada" data-id="${esc(b.id)}">Confirmar</button>`:''}<button data-a="completada" data-id="${esc(b.id)}">Marcar atendida</button><button data-a="cancelada" data-id="${esc(b.id)}">Cancelar</button>${gbtn(b,true)}</div>`}
       ${b.cert&&b.status!=='cancelada'?`<div class="acts docrow">${b.hasDoc?'<span class="okd">Certificado digital subido</span>':''}<button class="fillb" data-fill="${esc(b.id)}">${b.hasDoc?'Editar certificado':'Llenar certificado'}</button><label class="upl">${b.hasDoc?'Reemplazar PDF':'Subir certificado (PDF)'}<input type="file" accept="application/pdf,.pdf" data-up="${esc(b.id)}" hidden></label>${b.hasDoc?`<button data-deldoc="${esc(b.id)}">Quitar PDF</button>`:''}<span class="small upmsg" id="um-${esc(b.id)}"></span></div>`:''}</div>`}
   $('#al').innerHTML=h;
   $('#al').querySelectorAll('[data-a]').forEach(bt=>bt.onclick=async()=>{bt.disabled=true;try{await Store.status(list.find(x=>x.id===bt.dataset.id),bt.dataset.a)}catch(e){}adminCitas(ab,p,co)});
@@ -1245,24 +1353,220 @@ async function certForm(ab,p,b,co){
   $('#cf').onsubmit=async e=>{e.preventDefault();const go=$('#cfGo');
     read();if(!(d.who||d.husband)){$('#cfErr').textContent='Falta el nombre en el certificado.';return}
     go.disabled=true;go.textContent='Generando…';
-    try{const f=await build();if(f.size>MAXPDF)throw new Error('big');await Store.putDoc(b,{name:fname()+'.pdf',size:f.size,data:f.data,fill:{...d}});
+    try{const f=await build();if(f.size>MAXPDF)throw new Error('big');await Store.putDoc(b,{name:fname()+'.pdf',size:f.size,data:f.data,fill:{...d}});try{await Store.putReg(b,d)}catch(e){}
       adm.flash='El certificado de '+(d.who||d.husband)+' quedó listo. La persona ya puede descargarlo en MIS CITAS.';adminCitas(ab,p,co)}
     catch(er){$('#cfErr').textContent='No se pudo guardar el certificado. Revise la conexión e intente de nuevo.';go.disabled=false;go.textContent='Generar PDF y enviarlo al feligrés'}}}
+
+/* ---------- código QR (modo byte, corrección M, versiones 1–10) ---------- */
+const QR=(()=>{
+  const EXP=new Array(512),LOG=new Array(256);let x=1;
+  for(let i=0;i<255;i++){EXP[i]=x;LOG[x]=i;x<<=1;if(x&256)x^=0x11d}
+  for(let i=255;i<512;i++)EXP[i]=EXP[i-255];
+  const mul=(a,b)=>a&&b?EXP[LOG[a]+LOG[b]]:0;
+  const genPoly=n=>{let g=[1];for(let i=0;i<n;i++){const ng=new Array(g.length+1).fill(0);for(let j=0;j<g.length;j++){ng[j]^=g[j];ng[j+1]^=mul(g[j],EXP[i])}g=ng}return g};
+  const rs=(data,n)=>{const g=genPoly(n),r=new Array(n).fill(0);for(const d of data){const f=d^r[0];r.shift();r.push(0);if(f)for(let j=0;j<n;j++)r[j]^=mul(g[j+1],f)}return r};
+  const TAB={1:[10,[[1,16]]],2:[16,[[1,28]]],3:[26,[[1,44]]],4:[18,[[2,32]]],5:[24,[[2,43]]],6:[16,[[4,27]]],7:[18,[[4,31]]],8:[22,[[2,38],[2,39]]],9:[22,[[3,36],[2,37]]],10:[26,[[4,43],[1,44]]]};
+  const AL={1:[],2:[6,18],3:[6,22],4:[6,26],5:[6,30],6:[6,34],7:[6,22,38],8:[6,24,42],9:[6,26,46],10:[6,28,50]};
+  const bit=(v,i)=>((v>>>i)&1)!==0;
+  const MASKS=[(x,y)=>(x+y)%2===0,(x,y)=>y%2===0,(x,y)=>x%3===0,(x,y)=>(x+y)%3===0,(x,y)=>(Math.floor(x/3)+Math.floor(y/2))%2===0,(x,y)=>x*y%2+x*y%3===0,(x,y)=>(x*y%2+x*y%3)%2===0,(x,y)=>((x+y)%2+x*y%3)%2===0];
+  function encode(text){
+    const bytes=[...new TextEncoder().encode(text)];
+    let v=1;for(;v<=10;v++){const cap=TAB[v][1].reduce((s,[n,c])=>s+n*c,0);if(4+(v<10?8:16)+8*bytes.length<=cap*8)break}
+    if(v>10)throw new Error('Texto muy largo para el código QR');
+    const [ecn,groups]=TAB[v],cap=groups.reduce((s,[n,c])=>s+n*c,0);
+    const bits=[];const put=(val,len)=>{for(let i=len-1;i>=0;i--)bits.push((val>>>i)&1)};
+    put(4,4);put(bytes.length,v<10?8:16);bytes.forEach(b=>put(b,8));
+    put(0,Math.min(4,cap*8-bits.length));while(bits.length%8)bits.push(0);
+    const data=[];for(let i=0;i<bits.length;i+=8)data.push(parseInt(bits.slice(i,i+8).join(''),2));
+    for(let pad=0xEC;data.length<cap;pad^=0xEC^0x11)data.push(pad);
+    const blocks=[];let k=0;groups.forEach(([n,c])=>{for(let i=0;i<n;i++){const d=data.slice(k,k+c);k+=c;blocks.push({d,e:rs(d,ecn)})}});
+    const out=[];const maxD=Math.max(...blocks.map(b=>b.d.length));
+    for(let i=0;i<maxD;i++)blocks.forEach(b=>{if(i<b.d.length)out.push(b.d[i])});
+    for(let i=0;i<ecn;i++)blocks.forEach(b=>out.push(b.e[i]));
+    const size=17+4*v,M=[...Array(size)].map(()=>new Array(size).fill(false)),F=[...Array(size)].map(()=>new Array(size).fill(false));
+    const set=(x,y,d)=>{M[y][x]=d;F[y][x]=true};
+    for(let i=0;i<size;i++){set(6,i,i%2===0);set(i,6,i%2===0)}
+    const finder=(cx,cy)=>{for(let dy=-4;dy<=4;dy++)for(let dx=-4;dx<=4;dx++){const xx=cx+dx,yy=cy+dy;if(xx>=0&&xx<size&&yy>=0&&yy<size){const dist=Math.max(Math.abs(dx),Math.abs(dy));set(xx,yy,dist!==2&&dist!==4)}}};
+    finder(3,3);finder(size-4,3);finder(3,size-4);
+    const al=AL[v],n=al.length;
+    for(let i=0;i<n;i++)for(let j=0;j<n;j++){if((i===0&&j===0)||(i===0&&j===n-1)||(i===n-1&&j===0))continue;
+      for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++)set(al[i]+dx,al[j]+dy,Math.max(Math.abs(dx),Math.abs(dy))!==1)}
+    const format=mask=>{const d=(0<<3)|mask;let r=d;for(let i=0;i<10;i++)r=(r<<1)^((r>>>9)*0x537);const b=((d<<10)|r)^0x5412;
+      for(let i=0;i<=5;i++)set(8,i,bit(b,i));set(8,7,bit(b,6));set(8,8,bit(b,7));set(7,8,bit(b,8));
+      for(let i=9;i<15;i++)set(14-i,8,bit(b,i));for(let i=0;i<8;i++)set(size-1-i,8,bit(b,i));
+      for(let i=8;i<15;i++)set(8,size-15+i,bit(b,i));set(8,size-8,true)};
+    format(0);
+    if(v>=7){let r=v;for(let i=0;i<12;i++)r=(r<<1)^((r>>>11)*0x1F25);const b=(v<<12)|r;
+      for(let i=0;i<18;i++){const bt=bit(b,i),a=size-11+i%3,c=Math.floor(i/3);set(a,c,bt);set(c,a,bt)}}
+    let i=0;
+    for(let right=size-1;right>=1;right-=2){if(right===6)right=5;
+      for(let vert=0;vert<size;vert++)for(let j=0;j<2;j++){const x=right-j,up=((right+1)&2)===0,y=up?size-1-vert:vert;
+        if(!F[y][x]&&i<out.length*8){M[y][x]=bit(out[i>>>3],7-(i&7));i++}}}
+    const apply=m=>{for(let y=0;y<size;y++)for(let x=0;x<size;x++)if(!F[y][x]&&MASKS[m](x,y))M[y][x]=!M[y][x]};
+    const penalty=()=>{let p=0;
+      for(let y=0;y<size;y++){let run=1;for(let x=1;x<=size;x++){if(x<size&&M[y][x]===M[y][x-1])run++;else{if(run>=5)p+=run-2;run=1}}}
+      for(let x=0;x<size;x++){let run=1;for(let y=1;y<=size;y++){if(y<size&&M[y][x]===M[y-1][x])run++;else{if(run>=5)p+=run-2;run=1}}}
+      for(let y=0;y<size-1;y++)for(let x=0;x<size-1;x++){const c=M[y][x];if(c===M[y][x+1]&&c===M[y+1][x]&&c===M[y+1][x+1])p+=3}
+      let dark=0;M.forEach(r=>r.forEach(c=>{if(c)dark++}));p+=Math.floor(Math.abs(dark*20-size*size*10)/(size*size))*10;return p};
+    let best=0,bp=Infinity;
+    for(let m=0;m<8;m++){apply(m);format(m);const pp=penalty();if(pp<bp){bp=pp;best=m}apply(m)}
+    apply(best);format(best);
+    return M}
+  function svg(M,px=6,margin=4){const n=M.length,S=(n+margin*2)*px;let d='';
+    M.forEach((r,y)=>{let x=0;while(x<n){if(r[x]){let e=x;while(e<n&&r[e])e++;d+=`M${(x+margin)*px} ${(y+margin)*px}h${(e-x)*px}v${px}h${-(e-x)*px}z`;x=e}else x++}});
+    return`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${S} ${S}" width="${S}" height="${S}" role="img" aria-label="Código QR"><rect width="${S}" height="${S}" fill="#fff"/><path d="${d}" fill="#000"/></svg>`}
+  return{encode,svg}})();
+
+const parishUrl=p=>location.origin+location.pathname+'?p='+encodeURIComponent(p.id);
+async function qrSection(ab,p){
+  const url=parishUrl(p);let M=null;try{M=QR.encode(url)}catch(e){}
+  ab.insertAdjacentHTML('beforeend',`<h3 class="dh">Código QR de la parroquia</h3>
+    <p class="small" style="margin:0">Al escanearlo, la app abre directamente en esta parroquia. Póngalo en el boletín, en la entrada del templo o en la oficina.</p>
+    <div class="qrbox">${M?QR.svg(M,4,4):''}<div><p class="small" style="overflow-wrap:anywhere;margin:0 0 8px">${esc(url)}</p>
+    <div class="acts" style="grid-column:auto"><button class="dlb" id="qrPdf">Afiche con QR (PDF)</button><button id="qrPng">Imagen del QR (PNG)</button><button id="qrCopy">Copiar enlace</button></div><p class="small" id="qrMsg"></p></div></div>`);
+  $('#qrCopy').onclick=async()=>{try{await navigator.clipboard.writeText(url);$('#qrMsg').textContent='Enlace copiado.'}catch(e){$('#qrMsg').textContent=url}};
+  $('#qrPng').onclick=()=>{if(!M)return;const n=M.length,px=16,m=4,S=(n+m*2)*px,c=document.createElement('canvas');c.width=c.height=S;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,S,S);x.fillStyle='#000';
+    M.forEach((r,y)=>r.forEach((d,i)=>{if(d)x.fillRect((i+m)*px,(y+m)*px,px,px)}));c.toBlob(b=>dlBlob(b,safeName('QR '+p.town+' '+p.name)+'.png'),'image/png')};
+  $('#qrPdf').onclick=async()=>{if(!M)return;const bt=$('#qrPdf'),old=bt.textContent;bt.disabled=true;bt.textContent='Preparando…';
+    try{const logo=await loadLogo(p.d),V='#4a2a6a',GOLD='#9a7420';
+      const pdf=makePdf(g=>{g.rect(28,28,556,736,2,V);g.rect(34,34,544,724,0.6,GOLD);let y=70;
+        if(logo){const lh=90,lw=lh*logo.w/logo.h;g.image('Im1',306-lw/2,52,lw,lh);y=168}
+        g.text(306,y,(dioc(p.d)?.name||'').toUpperCase(),'hb',10,'#655c70','center');y+=30;
+        wrapText(p.name,'tb',24,460).forEach(l=>{g.text(306,y,l,'tb',24,V,'center');y+=28});
+        g.text(306,y,p.town+', Puerto Rico','tr',13,'#4d4558','center');y+=38;
+        g.text(306,y,'AGENDE SU CITA DESDE EL CELULAR','hb',15,'#1d1724','center');y+=24;
+        g.text(306,y,'Confesión · Unción de los Enfermos · Dirección Espiritual · Certificados','tr',12,'#4d4558','center');y+=22;
+        const n=M.length,side=250,mod=side/n,x0=306-side/2,y0=y;
+        M.forEach((r,yy)=>{let xx=0;while(xx<n){if(r[xx]){let e=xx;while(e<n&&r[e])e++;g.fillRect(x0+xx*mod,y0+yy*mod,(e-xx)*mod+0.2,mod+0.2,'#000000');xx=e}else xx++}});
+        y=y0+side+30;g.text(306,y,'Escanee el código con la cámara de su celular','ti',13,'#1d1724','center');y+=18;
+        g.text(306,y,url,'hr',8,'#655c70','center');
+        g.text(306,744,'EcclesiApp · Agenda tus sacramentos en tu parroquia','hb',9,V,'center')},logo?[{name:'Im1',...logo}]:[]);
+      dlBinary(pdf,safeName('Afiche QR '+p.town)+'.pdf','application/pdf');bt.textContent=old}
+    catch(e){bt.textContent='No se pudo crear el afiche'}bt.disabled=false}}
+
+/* ---------- privacidad ---------- */
+function renderPriv(){
+  $('#v-priv').innerHTML=`<div class="step priv"><h2>CÓMO CUIDAMOS SUS DATOS</h2>
+    <p><b>Qué guardamos.</b> Su nombre, su teléfono y, si lo escribe, su correo. Para la unción, el nombre del enfermo y dónde está. Para un certificado, los datos que pide la parroquia para buscarlo en sus libros.</p>
+    <p><b>La confesión.</b> Nunca le preguntamos el motivo. Solo guardamos el día y la hora.</p>
+    <p><b>Quién los ve.</b> Solo el sacerdote y la secretaría de la parroquia que usted escoge, y el Administrador de EcclesiApp de la diócesis. Nadie más.</p>
+    <p><b>Para qué.</b> Para preparar su cita, avisarle si hay un cambio y enviarle el recibo o el recordatorio. No los usamos para nada más ni los compartimos.</p>
+    <p><b>Cuánto tiempo.</b> Las citas se borran solas un año después. Los certificados quedan en el registro de la parroquia, igual que en sus libros.</p>
+    <p><b>En su celular.</b> Sus citas quedan ligadas a este celular y a este navegador. Puede cancelarlas en MIS CITAS. Para borrar sus datos antes, llame a su parroquia.</p>
+    <div class="row"><button class="btn" id="privBack">Volver</button></div></div>`;
+  $('#privBack').onclick=()=>show(window._prevView||'book')}
+document.addEventListener('click',e=>{const t=e.target.closest('[data-priv]');if(!t)return;e.preventDefault();window._prevView=view==='priv'?'book':view;show('priv')});
+
+/* ---------- descargas ---------- */
+function dlBlob(blob,name){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000)}
+const dlBinary=(str,name,type)=>{const u=new Uint8Array(str.length);for(let i=0;i<str.length;i++)u[i]=str.charCodeAt(i);dlBlob(new Blob([u],{type}),name)};
+const safeName=n=>String(n).replace(/[^\w áéíóúñÁÉÍÓÚÑü.-]/g,'').trim();
+
+/* ---------- vista semanal ---------- */
+const SHORT={conf:'Confesión',unc:'Unción',dir:'Dirección espiritual',c_bau:'Cert. Bautismo',c_pc:'Cert. Primera Comunión',c_conf:'Cert. Confirmación',c_mat:'Cert. Matrimonio'};
+async function adminSemana(ab,p){
+  if(!adm.wk){const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7));adm.wk=ymd(d)}
+  const start=parseYmd(adm.wk),days=[...Array(7)].map((_,i)=>{const d=new Date(start);d.setDate(d.getDate()+i);return ymd(d)});
+  const f=adm.wkf||'all',today=ymd(new Date());
+  const opts=[['all','Todos'],...p.priests.map(x=>[x.id,prDisp(x.name)]),['__any','Sin sacerdote asignado'],['__office','Oficina (certificados)']];
+  const d0=parseYmd(days[0]),d6=parseYmd(days[6]);
+  ab.innerHTML=`<div class="row wkbar" style="margin-top:0"><button class="btn ghost" id="wkP" aria-label="Semana anterior">‹</button><b>${d0.getDate()} ${MES[d0.getMonth()]} – ${d6.getDate()} ${MES[d6.getMonth()]} ${d6.getFullYear()}</b><button class="btn ghost" id="wkN" aria-label="Semana siguiente">›</button><button class="link" id="wkH">Esta semana</button></div>
+    <label class="f" for="wkF">VER</label><select id="wkF">${opts.map(([k,n])=>`<option value="${esc(k)}" ${f===k?'selected':''}>${esc(n)}</option>`).join('')}</select>
+    <div class="wk" id="wkG"><p class="small">Cargando…</p></div>`;
+  const mv=n=>{const d=parseYmd(adm.wk);d.setDate(d.getDate()+n);adm.wk=ymd(d);adminSemana(ab,p)};
+  $('#wkP').onclick=()=>mv(-7);$('#wkN').onclick=()=>mv(7);$('#wkH').onclick=()=>{adm.wk=null;adminSemana(ab,p)};
+  $('#wkF').onchange=e=>{adm.wkf=e.target.value;adminSemana(ab,p)};
+  let list=[];try{list=await Store.parish(p.id)}catch(e){$('#wkG').innerHTML='<p class="err">No se pudieron cargar las citas.</p>';return}
+  list=list.filter(b=>days.includes(b.date)&&b.status!=='cancelada').filter(b=>f==='all'||(f==='__office'?isCert(b.serv):f==='__any'?(!b.pr&&!isCert(b.serv)):b.pr===f)).sort((a,b)=>a.time.localeCompare(b.time));
+  $('#wkG').innerHTML=days.map(d=>{const dt=parseYmd(d),its=list.filter(b=>b.date===d);
+    return`<div class="wd ${d===today?'today':''}"><div class="wdh">${DOW[dt.getDay()]} <b>${dt.getDate()}</b></div>${its.map(b=>`<div class="wi s-${esc(b.status)}"><b>${esc(h12(b.time))}</b> ${esc(SHORT[b.serv]||'')}<br><span>${esc(b.name)}</span>${b.prName&&f==='all'?`<br><span class="small">${esc(b.prName)}</span>`:''}</div>`).join('')||'<p class="small wnone">Sin citas</p>'}</div>`}).join('')}
+
+/* ---------- agenda del día en PDF ---------- */
+async function agendaPdf(p,date,btn){
+  const old=btn.textContent;btn.disabled=true;btn.textContent='Preparando…';
+  try{
+    const list=(await Store.parish(p.id)).filter(b=>b.date===date&&b.status!=='cancelada').sort((a,b)=>a.time.localeCompare(b.time));
+    const logo=await loadLogo(p.d),V='#4a2a6a',cols=[[40,'HORA'],[96,'SERVICIO'],[210,'PERSONA'],[372,'SACERDOTE / LUGAR'],[470,'DETALLES']];
+    const pdf=makePdf(g=>{
+      let y=0;
+      const head=()=>{if(logo){const lh=46,lw=lh*logo.w/logo.h;g.image('Im1',40,34,lw,lh)}
+        g.text(logo?100:40,50,p.name,'tb',14,V);g.text(logo?100:40,66,p.town+', Puerto Rico','tr',10,'#4d4558');
+        g.text(572,50,'AGENDA DEL DÍA','hb',11,'#655c70','right');g.text(572,66,longDate(date),'tr',11,'#1d1724','right');
+        y=100;g.fillRect(40,y-12,532,18,'#f1ebf6');cols.forEach(([x,t])=>g.text(x+2,y,t,'hb',8,'#4d4558'));y+=20};
+      head();
+      if(!list.length)g.text(306,y+30,'No hay citas para este día.','ti',12,'#655c70','center');
+      list.forEach(b=>{
+        const det=[b.unc?`Enfermo: ${b.unc.who} (${b.unc.place}). ${b.unc.addr}`:'',b.cert?`A nombre de: ${b.cert.who}${b.cert.purpose?'. Para: '+b.cert.purpose:''}`:'',b.note?'Nota: '+b.note:''].filter(Boolean).join(' ');
+        const cs=[[h12(b.time)],wrapText(SHORT[b.serv]||'','tr',10,108),[...wrapText(b.name,'tb',10,155),b.phone],wrapText(isCert(b.serv)?'Oficina parroquial':(b.prName||'Cualquiera'),'tr',10,92),wrapText(det||'—','tr',9,100)];
+        const hgt=Math.max(...cs.map(c=>c.length))*13+8;
+        if(y+hgt>752){g.newPage();head()}
+        cs.forEach((c,i)=>c.forEach((t,k)=>g.text(cols[i][0]+2,y+k*13,t,i===0?'tb':i===4?'tr':'tr',i===4?9:10)));
+        g.line(40,y+hgt-10,572,y+hgt-10,0.4,'#e3dde8');y+=hgt});
+      g.text(306,770,`${list.length} ${list.length===1?'cita':'citas'} · Generado con EcclesiApp`,'hr',8,'#8a8094','center');
+    },logo?[{name:'Im1',...logo}]:[]);
+    dlBinary(pdf,safeName('Agenda '+p.town+' '+date)+'.pdf','application/pdf');btn.textContent=old}
+  catch(e){btn.textContent='No se pudo crear la agenda'}
+  btn.disabled=false}
+
+/* ---------- registro de certificados (CSV para Excel) ---------- */
+async function registroCsv(p){
+  const msg=$('#regMsg');msg.textContent='Preparando…';
+  try{const rows=(await Store.listReg(p.id)).sort((a,b)=>a.at-b.at);
+    if(!rows.length){msg.textContent='Todavía no hay certificados expedidos con la app.';return}
+    const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+    const head=['Expedido','Certificado','Nombre','Libro','Folio','Número','Fecha del sacramento','Firmado por','Para fines de','Solicitado por'];
+    const csv='﻿'+[head,...rows.map(r=>[r.issued,r.tipo,r.who,r.book,r.folio,r.num,r.date,r.signer,r.purpose,r.solicitante])].map(r=>r.map(q).join(',')).join('\r\n');
+    dlBlob(new Blob([csv],{type:'text/csv;charset=utf-8'}),safeName('Registro de certificados '+p.town)+'.csv');msg.textContent=rows.length+' certificados en el registro.'}
+  catch(e){msg.textContent='No se pudo preparar el registro.'}}
+
+/* ---------- hoy no puedo atender ---------- */
+function noPuedoForm(ab,p){
+  const box=$('#npBox'),pris=p.priests;const mine=me&&me.prId&&pris.find(x=>x.id===me.prId);
+  box.innerHTML=`<div class="note warn" style="margin-top:10px"><b>Hoy no puedo atender</b>
+    <p class="small" style="margin:4px 0 0">Se cancelan las citas de hoy y se bloquea el día. Cada persona verá el aviso en MIS CITAS${live?' y, si dejó su correo, recibirá un mensaje':''}.</p>
+    <label class="f" for="npW">¿QUIÉN NO PUEDE ATENDER?</label><select id="npW">${pris.map(x=>`<option value="${esc(x.id)}" ${mine&&mine.id===x.id?'selected':''}>${esc(prDisp(x.name))}</option>`).join('')}<option value="all" ${mine?'':'selected'}>Toda la parroquia (nadie atiende hoy)</option></select>
+    <label class="f" for="npM">MOTIVO <span class="small">Opcional. Lo verán las personas.</span></label><input type="text" id="npM" maxlength="120" placeholder="Ej.: Un funeral imprevisto">
+    <div class="row"><button class="btn red" id="npGo">Cancelar las citas de hoy</button><button class="btn ghost" id="npX">Cerrar</button></div><p class="small" id="npMsg"></p></div>`;
+  $('#npX').onclick=()=>{box.innerHTML=''};
+  $('#npGo').onclick=async()=>{const who=$('#npW').value,mot=$('#npM').value.trim(),today=ymd(new Date()),go=$('#npGo');go.disabled=true;go.textContent='Cancelando…';
+    try{const list=(await Store.parish(p.id)).filter(b=>b.date===today&&['pendiente','confirmada'].includes(b.status)&&!isCert(b.serv)&&(who==='all'||b.pr===who));
+      for(const b of list)await Store.status(b,'cancelada',{cby:'parroquia',motivo:mot});
+      p.blocks=(p.blocks||[]).concat([{id:'b'+rid(),pr:who==='all'?'':who,from:today,to:today,why:mot||'No puede atender hoy'}]);
+      await Store.saveCat({pid:p.id});
+      adm.flash=`${list.length===1?'Se canceló 1 cita':'Se cancelaron '+list.length+' citas'} de hoy y el día quedó bloqueado${who==='all'?' para toda la parroquia':''}.`+(who!=='all'?' Las citas con “cualquier sacerdote” se mantienen.':'');adminCitas(ab,p)}
+    catch(e){$('#npMsg').textContent='No se pudo completar. Intente de nuevo.';go.disabled=false;go.textContent='Cancelar las citas de hoy'}}}
+
+/* ---------- firma y sello ---------- */
+async function firmasSection(ab,p){
+  ab.insertAdjacentHTML('beforeend',`<h3 class="dh">Firma y sello para los certificados</h3><p class="small" style="margin:0">Fotografíe o escanee la firma y el sello sobre papel blanco. Saldrán en los certificados en PDF. Solo los ve el personal de esta parroquia.</p><div id="firBox"><p class="small">Cargando…</p></div>`);
+  const draw=async()=>{let f={};try{f=await Store.getFirmas(p.id)||{}}catch(e){}
+    const pris=p.priests.filter(x=>!isDiac(x));
+    const item=(key,label,img)=>`<div class="firrow"><div><b>${esc(label)}</b>${img?`<img src="${esc(img.src)}" alt="${esc(label)}" class="firimg">`:'<p class="small" style="margin:2px 0 0">Sin subir</p>'}</div><div class="acts" style="grid-column:auto"><label class="upl">${img?'Cambiar':'Subir'}<input type="file" accept="image/*" data-fir="${esc(key)}" hidden></label>${img?`<button data-firdel="${esc(key)}">Quitar</button>`:''}</div></div>`;
+    $('#firBox').innerHTML=(pris.length?pris.map(x=>item(x.id,'Firma de '+prDisp(x.name),f.sigs&&f.sigs[x.id])).join(''):'<p class="small">Añada primero los sacerdotes arriba.</p>')+item('__seal','Sello parroquial',f.seal)+'<p class="small" id="firMsg"></p>';
+    $('#firBox').querySelectorAll('[data-fir]').forEach(i=>i.onchange=async()=>{$('#firMsg').textContent='Subiendo…';
+      try{const img=await imageToJpeg(i.files[0],i.dataset.fir==='__seal'?500:700);const g={sigs:{...(f.sigs||{})},...(f.seal?{seal:f.seal}:{})};
+        if(i.dataset.fir==='__seal')g.seal=img;else g.sigs[i.dataset.fir]=img;await Store.setFirmas(p.id,g);draw()}
+      catch(e){$('#firMsg').textContent=e.message||'No se pudo subir la imagen.'}});
+    $('#firBox').querySelectorAll('[data-firdel]').forEach(b=>b.onclick=async()=>{const g={sigs:{...(f.sigs||{})},...(f.seal?{seal:f.seal}:{})};
+      if(b.dataset.firdel==='__seal')delete g.seal;else delete g.sigs[b.dataset.firdel];try{await Store.setFirmas(p.id,g)}catch(e){}draw()})};
+  draw()}
 
 function adminDatos(ab,p){
   ab.innerHTML=`<label class="f" for="dn">Nombre de la parroquia</label><input type="text" id="dn" value="${esc(p.name)}">
     <label class="f" for="dt">Pueblo</label><input type="text" id="dt" value="${esc(p.town)}">
     <label class="f" for="dp">Teléfono de la parroquia <span class="small">Sale en el botón “Llamar a la parroquia” de Unción de los Enfermos.</span></label><input type="tel" id="dp" value="${esc(p.phone)}" placeholder="787-000-0000">
-    <label class="f" for="dd">Dirección</label><input type="text" id="dd" value="${esc(p.addr)}">
+    <label class="f" for="dd">Dirección <span class="small">Sale con el botón “Cómo llegar”.</span></label><input type="text" id="dd" value="${esc(p.addr)}" placeholder="Calle, número, barrio">
+    <label class="f" for="dw">Horarios sin cita <span class="small">Uno por línea. Ej.: Confesiones: sábados 9:00 a 11:00 a.m.</span></label><textarea id="dw" rows="3">${esc(p.walkin||'')}</textarea>
     <label class="f" for="pk">Sacerdotes y diáconos</label><div class="sub" style="margin:8px 0 0" id="pk" role="group" aria-label="Tipo"><button type="button" data-k="pbro" aria-pressed="true">Sacerdote</button><button type="button" data-k="dia" aria-pressed="false">Diácono</button></div><div class="row" style="margin-top:6px"><span class="pfx"><span id="pfx">Pbro.</span><input type="text" id="pn" placeholder="Juan Pérez"></span><button class="btn ghost" id="pa">Añadir</button></div>
     <div class="pl">${p.priests.map(x=>`<span>${esc(x.name)}<button data-rm="${esc(x.id)}" aria-label="Quitar ${esc(x.name)}">×</button></span>`).join('')||'<span class="small" style="background:none">Sin sacerdotes ni diáconos todavía.</span>'}</div>
     <div class="err" id="derr" role="alert"></div><div class="row"><button class="btn" id="ds">Guardar cambios</button></div>`;
-  const keep=()=>{p.name=$('#dn').value.trim()||p.name;p.town=$('#dt').value.trim()||p.town;p.phone=$('#dp').value.trim();p.addr=$('#dd').value.trim()};
+  const keep=()=>{p.name=$('#dn').value.trim()||p.name;p.town=$('#dt').value.trim()||p.town;p.phone=$('#dp').value.trim();p.addr=$('#dd').value.trim();p.walkin=$('#dw').value.trim()};
   let kind='pbro';
   ab.querySelectorAll('#pk [data-k]').forEach(b=>b.onclick=()=>{kind=b.dataset.k;ab.querySelectorAll('#pk [data-k]').forEach(x=>x.setAttribute('aria-pressed',x===b));$('#pfx').textContent=kind==='dia'?'Diác.':'Pbro.';$('#pn').focus()});
   $('#pa').onclick=()=>{const n=pbro($('#pn').value,kind);if(!n)return;keep();p.priests.push({id:'pr'+rid(),name:n,k:kind});adminDatos(ab,p)};
   ab.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{keep();p.priests=p.priests.filter(x=>x.id!==b.dataset.rm);(p.hours||[]).forEach(h=>{if(h.pr===b.dataset.rm)h.pr=''});p.blocks=(p.blocks||[]).filter(x=>x.pr!==b.dataset.rm);adminDatos(ab,p)});
-  $('#ds').onclick=()=>{keep();save($('#ds'),$('#derr'),{pid:p.id})}}
+  $('#ds').onclick=()=>{keep();save($('#ds'),$('#derr'),{pid:p.id})};
+  firmasSection(ab,p);qrSection(ab,p)}
 
 function adminHorario(ab,p){
   if(!p.hours||!p.hours.length)p.hours=plain(DEF_HOURS);
@@ -1307,7 +1611,11 @@ function adminLibres(ab,p){
   ab.querySelectorAll('[data-unb]').forEach(b=>b.onclick=()=>{p.blocks=p.blocks.filter(x=>x.id!==b.dataset.unb);save(b,$('#lerr'),{pid:p.id}).then(()=>adminLibres(ab,p))})}
 
 function renderDio(el){
+  const miss=cat.parishes.filter(p=>dioc(p.d)?.active).map(p=>({p,t:[!p.phone&&'Sin teléfono',!(p.priests||[]).length&&'Sin sacerdotes',!(p.hours&&p.hours.length)&&'Horario de ejemplo'].filter(Boolean)})).filter(x=>x.t.length).sort((a,b)=>a.p.town.localeCompare(b.p.town,'es'));
   el.innerHTML=`<div class="step"><div class="done"><h2>Diócesis y parroquias</h2><button class="link" id="bk">Volver</button></div>
+    <div class="row" style="margin-top:6px"><button class="btn" id="goStats">Ver estadísticas</button></div>
+    <details class="avisos" style="margin-top:14px"><summary>Parroquias por configurar<span class="small">${miss.length} de ${cat.parishes.filter(p=>dioc(p.d)?.active).length}</span></summary>
+      ${miss.length?miss.map(x=>`<div class="bk" style="grid-template-columns:1fr auto"><div><div class="who">${esc(x.p.town)} · <span style="font-weight:400">${esc(x.p.name)}</span></div><div>${x.t.map(t=>`<span class="st pendiente" style="margin:2px 4px 0 0;display:inline-block">${t}</span>`).join('')}</div></div><div class="acts" style="grid-column:auto"><button data-open="${esc(x.p.id)}">Abrir</button></div></div>`).join(''):'<p>Todas las parroquias tienen teléfono, sacerdotes y horario propio.</p>'}</details>
     <p class="small">Active una diócesis cuando sus parroquias estén listas para recibir citas. Las inactivas no aparecen en Reservar.</p>
     ${cat.dioceses.map(d=>`<div class="bk" style="grid-template-columns:1fr auto"><div><div class="who">${esc(d.name)}</div><div class="small">${cat.parishes.filter(p=>p.d===d.id).length} parroquias</div></div><div class="acts" style="grid-column:auto"><button data-tog="${esc(d.id)}">${d.active?'Desactivar':'Activar'}</button></div></div>`).join('')}
     <h3 class="dh">Código de invitación</h3><p class="small">Los sacerdotes, diáconos y secretarios/as lo necesitan para crear su cuenta. Por seguridad no se muestra el código actual: escriba uno nuevo para cambiarlo.</p>
@@ -1320,6 +1628,8 @@ function renderDio(el){
     <label class="f" for="npn">Nombre de la parroquia</label><input type="text" id="npn">
     <div class="err" id="nerr" role="alert"></div><div class="row"><button class="btn" id="npb">Añadir parroquia</button></div></div>`;
   $('#bk').onclick=()=>{adm.p=null;renderAdmin()};
+  $('#goStats').onclick=()=>{adm.p='__stats';renderAdmin()};
+  el.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>{adm.p=b.dataset.open;adm.tab='datos';renderAdmin()});
   $('#invb').onclick=()=>{const c=$('#inv').value.trim().toUpperCase();if(c.length<4){$('#nerr').textContent='El código debe tener 4 o más caracteres.';return}cat.invite=c;save($('#invb'),$('#nerr'),'invite')};
   Staff.list().then(list=>{const box=$('#accs');if(!box)return;list.sort((a,b)=>a.name.localeCompare(b.name,'es'));
     box.innerHTML=(live?'<p class="small">Al borrar una cuenta aquí, la persona pierde el acceso al panel. Para borrarla del todo, elimínela también en Firebase → Authentication.</p>':'')+(list.length?list.map(a=>`<div class="bk" style="grid-template-columns:1fr auto"><div><div class="who">${esc(a.name)}</div><div class="small">${esc(a.rol)} · ${esc(par(a.p)?.town||'')} · ${esc(a.mail)} · ${esc(a.tel)}</div></div><div class="acts" style="grid-column:auto">${a.key===me.key?'<span class="small">Usted</span>':`<button data-acc="${esc(a.key)}">Borrar cuenta</button>`}</div></div>`).join(''):'<p>No hay cuentas.</p>');
@@ -1328,6 +1638,31 @@ function renderDio(el){
   $('#ndb').onclick=()=>{const n=$('#nd').value.trim();if(!n)return;cat.dioceses.push({id:'d'+rid(),name:n,active:false});save($('#ndb'),$('#nerr'),'dio').then(()=>renderAdmin())};
   $('#npb').onclick=()=>{const t=$('#npt').value.trim(),n=$('#npn').value.trim();if(!t||!n){$('#nerr').textContent='Escriba el pueblo y el nombre.';return}
     const nid='p'+rid();cat.parishes.push({id:nid,d:$('#npd').value,name:/^(Catedral|Santuario|Parroquia)\b/i.test(n)?n:'Parroquia '+n,town:t,phone:'',addr:'',priests:[],hours:null});save($('#npb'),$('#nerr'),{pid:nid}).then(()=>renderAdmin())}}
+
+/* ---------- estadísticas (Administrador) ---------- */
+async function renderStats(el){
+  const y=adm.sy||new Date().getFullYear();
+  el.innerHTML=`<div class="step"><div class="done"><h2>Estadísticas</h2><button class="link" id="bk">Volver</button></div>
+    <div class="row" style="margin-top:6px"><label for="sy" class="small">Año</label><select id="sy" style="width:auto">${[y-2,y-1,y,y+1].map(v=>`<option ${v===y?'selected':''}>${v}</option>`).join('')}</select><button class="btn ghost" id="sCsv">Descargar (Excel)</button></div>
+    <div id="sBox"><p class="small">Contando…</p></div></div>`;
+  $('#bk').onclick=()=>{adm.p='__dio';renderAdmin()};
+  $('#sy').onchange=e=>{adm.sy=+e.target.value;renderStats(el)};
+  let all=[];try{all=live?docs(await T(fs.collection('slots').get(),30000)):(lsGet().slots||[])}catch(e){$('#sBox').innerHTML='<p class="err">No se pudieron cargar las estadísticas.</p>';return}
+  const list=all.filter(x=>String(x.date).startsWith(y+'-')&&x.status!=='cancelada');
+  const G={sac:'Confesión y unción',dir:'Dirección espiritual',cert:'Certificados'};
+  const grp=k=>SERV[k]?.g||'sac';
+  const byServ={};list.forEach(x=>byServ[x.serv]=(byServ[x.serv]||0)+1);
+  const byMonth=[...Array(12)].map((_,m)=>list.filter(x=>+x.date.slice(5,7)===m+1).length),mx=Math.max(1,...byMonth);
+  const byPar={};list.forEach(x=>{const r=byPar[x.p]=byPar[x.p]||{sac:0,dir:0,cert:0,t:0};r[grp(x.serv)]++;r.t++});
+  const rows=Object.entries(byPar).map(([pid,r])=>({p:par(pid),...r})).filter(r=>r.p).sort((a,b)=>b.t-a.t);
+  const canc=all.filter(x=>String(x.date).startsWith(y+'-')&&x.status==='cancelada').length;
+  $('#sBox').innerHTML=`<div class="kpis"><div><b>${list.length}</b><span>citas en ${y}</span></div>${Object.entries(SERV).map(([k,v])=>`<div><b>${byServ[k]||0}</b><span>${esc(v.n)}</span></div>`).join('')}<div><b>${canc}</b><span>canceladas</span></div></div>
+    <h3 class="dh">Por mes</h3><div class="bars">${byMonth.map((n,m)=>`<div class="bar"><span class="bl">${MES[m]}</span><span class="bt"><i style="width:${(n/mx*100).toFixed(1)}%"></i></span><span class="bn">${n}</span></div>`).join('')}</div>
+    <h3 class="dh">Por parroquia</h3>${rows.length?`<div class="scroll"><table class="hr"><thead><tr><th>Parroquia</th><th style="text-align:right">${G.sac}</th><th style="text-align:right">${G.dir}</th><th style="text-align:right">${G.cert}</th><th style="text-align:right">Total</th></tr></thead><tbody>${rows.map(r=>`<tr><td data-l="Parroquia">${esc(r.p.town)} · ${esc(r.p.name)}</td><td data-l="${G.sac}" style="text-align:right">${r.sac}</td><td data-l="${G.dir}" style="text-align:right">${r.dir}</td><td data-l="${G.cert}" style="text-align:right">${r.cert}</td><td data-l="Total" style="text-align:right"><b>${r.t}</b></td></tr>`).join('')}</tbody></table></div>`:'<p>No hay citas este año.</p>'}`;
+  $('#sCsv').onclick=()=>{const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+    const head=['Pueblo','Parroquia',...Object.values(SERV).map(v=>v.n),'Total'];
+    const body=Object.entries(byPar).map(([pid,r])=>{const pp=par(pid)||{};return[pp.town,pp.name,...Object.keys(SERV).map(k=>list.filter(x=>x.p===pid&&x.serv===k).length),r.t]});
+    dlBlob(new Blob(['﻿'+[head,...body].map(r=>r.map(q).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}),'Estadisticas EcclesiApp '+y+'.csv')}}
 
 async function save(btn,err,scope){
 
@@ -1370,7 +1705,7 @@ function toast(t,body,x){const el=$('#toast');el.innerHTML=`<div><b>${esc(t)}</b
 
 function show(v){view=v;if(v==='admin'){watch.unread=0;badge()}document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===v));
   document.querySelectorAll('.view').forEach(s=>s.hidden=s.id!=='v-'+v);
-  if(v==='book')renderBook();if(v==='mine')renderMine();if(v==='admin')renderAdmin()}
+  if(v==='priv')renderPriv();if(v==='book')renderBook();if(v==='mine')renderMine();if(v==='admin')renderAdmin()}
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>show(b.dataset.v));
 
 function setMode(){$('#mode').style.display='none';if(!live)console.info('EcclesiApp: modo de demostración (sin Firebase)')}
@@ -1380,13 +1715,16 @@ renderBook();setMode();
   const cfg=self.FIREBASE_CONFIG;
   if(cfg&&window.firebase){
     try{
-      fb=firebase.initializeApp(cfg);fs=firebase.firestore();fauth=firebase.auth();
+      fb=firebase.initializeApp(cfg);
+      try{if(self.APPCHECK_SITE_KEY&&firebase.appCheck)firebase.appCheck().activate(self.APPCHECK_SITE_KEY,true)}catch(e){console.warn('App Check',e)}
+      fs=firebase.firestore();fauth=firebase.auth();
       await new Promise(r=>{const un=fauth.onAuthStateChanged(()=>{un();r()})});
       if(!fauth.currentUser)await T(fauth.signInAnonymously());
       live=true;
     }catch(e){live=false;console.warn('Firebase no disponible',e)}
   }
   try{const c=await Store.loadCat();if(c&&c.dioceses&&c.parishes)cat=c}catch(e){}
+  try{const qp=new URLSearchParams(location.search).get('p'),pp=qp&&par(qp);if(pp){st.d=pp.d;st.p=pp.id}}catch(e){}
   try{const a=await Auth.restore();const ss=sesGet();
     if(a){me=a;const ok=ss&&ss.key===a.key&&ss.pin;auth.scr=ok?'ok':'pin';if(!ok)auth.newPin='';if(ok){adm.p=isCoord()?null:a.p;startWatch()}}}catch(e){}
   setMode();show(view)})();

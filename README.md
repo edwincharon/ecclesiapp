@@ -96,6 +96,9 @@ Consola de Firebase → abajo a la izquierda **Spark → Actualizar → Blaze**.
    - Ubicación: `us-east1`.
 
 ### 9d. Instalar las funciones (sin instalar nada en tu computadora)
+Las funciones son: aviso push y recibo al agendar, **recordatorios** por correo un día antes y una hora antes (con los botones "Confirmo que voy" / "No puedo ir"), aviso por correo cuando la parroquia cancela una cita, y la **limpieza** automática de citas de hace más de un año.
+Antes de instalarlas, revise en `functions/index.js` la línea `const REGION = 'us-east1';`: debe coincidir con la ubicación de su Firestore (si su base de datos dice `nam5`, cambie a `us-central1`).
+
 1. Entra a https://console.cloud.google.com, escoge el proyecto `EcclesiApp` y abre **Cloud Shell** (icono `>_` arriba a la derecha).
 2. Escribe, una línea a la vez:
    ```
@@ -112,3 +115,20 @@ Consola de Firebase → abajo a la izquierda **Spark → Actualizar → Blaze**.
    - el recibo al correo de la persona, si lo escribió.
 
 **iPhone**: los avisos solo llegan si la app está instalada en la pantalla de inicio (iOS 16.4 o más reciente).
+
+
+## 10. App Check (opcional, recomendado)
+Evita que alguien use su base de datos desde fuera de la app.
+1. Entre a https://www.google.com/recaptcha/admin, cree una clave **reCAPTCHA v3** con el dominio `edwincharon.github.io` y copie la **clave de sitio**.
+2. Firebase → **App Check** → Apps → su app web → **reCAPTCHA v3** → pegue la **clave secreta** y guarde.
+3. En `firebase-config.js` ponga `self.APPCHECK_SITE_KEY = "SU-CLAVE-DE-SITIO";`.
+4. Espere un día usando la app y, en App Check, toque **Aplicar** (Enforce) para Firestore.
+
+## 11. Qué incluye la app
+- **Feligreses:** reservar por parroquia, horarios sin cita, "Cómo llegar", preparación para la confesión, Google Calendar, recordatorios, estado del certificado y descarga del certificado en PDF.
+- **Panel Parroquial:** citas, vista de la **semana**, agenda del día en PDF, "Hoy no puedo atender", certificados (llenar, generar PDF con escudo, firma y sello, registro en Excel), datos, horarios, días libres, **código QR** y afiche de la parroquia.
+- **Administrador:** diócesis, parroquias, cuentas, código de invitación, **estadísticas** y lista de parroquias por configurar.
+- **Ordo:** el color litúrgico sale del Ordo. Para los años nuevos, la app lee el Ordo publicado en la página de la Liturgia de las Horas (`https://edwincharon.github.io/liturgia-de-las-horas/`).
+- **Privacidad:** la página "Cómo cuidamos sus datos" está al pie de la app.
+
+Cada vez que cambie `firestore.rules`, vuelva a pegarlas en Firestore → Reglas → Publicar.
