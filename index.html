@@ -892,9 +892,9 @@ function certPdf(b,p,d){
     g.text(306,y,p.town+', Puerto Rico'+(p.phone?' · Tel. '+p.phone:''),'tr',11,'#4d4558','center');y+=20;
     g.line(150,y,462,y,0.8,GOLD);y+=40;
     g.text(306,y,m.t,'tb',21,'#1d1724','center');y+=34;
-    const intro=`El que suscribe, ${d.signer?d.signer+', ':''}${d.cargo} de esta Parroquia, CERTIFICA que en el Libro de ${m.libro}${d.book?' núm. '+d.book:''}${d.folio?', folio '+d.folio:''}${d.num?', número '+d.num:''}, consta la siguiente partida:`;
+    const intro=`El que suscribe${d.signer?', '+d.signer+',':''} CERTIFICA que en el Libro de ${m.libro} de esta Parroquia consta la siguiente partida:`;
     wrapText(intro,'tr',12.5,470).forEach(l=>{g.text(71,y,l,'tr',12.5);y+=17});y+=12;
-    m.fields.forEach(([k,lab])=>{const v=d[k];if(!v)return;
+    [['book','Libro núm.'],['folio','Folio'],['num','Número'],...m.fields].forEach(([k,lab])=>{const v=d[k];if(!v)return;
       const lines=wrapText(v,'tr',12.5,290),ll=wrapText(lab+':','tb',11.5,158);
       ll.forEach((l,i)=>g.text(71,y+i*15,l,'tb',11.5,'#4d4558'));
       lines.forEach((l,i)=>{g.text(250,y+i*16,l,'tr',12.5);});
