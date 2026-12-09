@@ -904,7 +904,7 @@ async function certPdf(b,p,d){
     wrapText(intro,'tr',12.5,470).forEach(l=>{g.text(71,y,l,'tr',12.5);y+=17});y+=12;
     if(d.book||d.folio||d.num){
       [['LIBRO NÚM.',d.book,71],['FOLIO:',d.folio,250],['NÚMERO:',d.num,410]].forEach(([l,v,x])=>{if(!v)return;const w=measure(l,'tb',10.5);g.text(x,y,l,'tb',10.5,'#4d4558');g.text(x+w+8,y,v,'tr',12.5)});
-      y+=21}
+      y+=13;g.line(71,y,541,y,0.6,GOLD);y+=24}
     m.fields.forEach(([k,lab])=>{const v=d[k];if(!v)return;
       const lines=wrapText(v,'tr',12.5,290),ll=wrapText((lab.endsWith('.')?lab:lab+':').toUpperCase(),'tb',10.5,165);
       ll.forEach((l,i)=>g.text(71,y+i*14,l,'tb',10.5,'#4d4558'));
