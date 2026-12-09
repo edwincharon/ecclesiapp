@@ -895,7 +895,7 @@ function certPdf(b,p,d){
     const intro=`El que suscribe${d.signer?', '+d.signer+',':''} CERTIFICA que en el Libro de ${m.libro} de esta Parroquia consta la siguiente partida:`;
     wrapText(intro,'tr',12.5,470).forEach(l=>{g.text(71,y,l,'tr',12.5);y+=17});y+=12;
     [['book','Libro núm.'],['folio','Folio'],['num','Número'],...m.fields].forEach(([k,lab])=>{const v=d[k];if(!v)return;
-      const lines=wrapText(v,'tr',12.5,290),ll=wrapText((lab+':').toUpperCase(),'tb',10.5,165);
+      const lines=wrapText(v,'tr',12.5,290),ll=wrapText((lab.endsWith('.')?lab:lab+':').toUpperCase(),'tb',10.5,165);
       ll.forEach((l,i)=>g.text(71,y+i*14,l,'tb',10.5,'#4d4558'));
       lines.forEach((l,i)=>{g.text(250,y+i*16,l,'tr',12.5);});
       y+=Math.max(lines.length*16,ll.length*14)+7});
