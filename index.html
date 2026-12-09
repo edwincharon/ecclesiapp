@@ -847,7 +847,9 @@ function certDefaults(b,p){
   const m=CMODEL[b.serv],c=b.cert||{},d={};
   m.fields.forEach(([k,,f])=>d[k]=f(c,p)||'');
   d.book='';d.folio='';d.num='';
-  d.signer=(p.priests.find(x=>!isDiac(x))?prDisp(p.priests.find(x=>!isDiac(x)).name):'');
+  const pris=p.priests.filter(x=>!isDiac(x));
+  const mine=me&&me.rol==='Sacerdote'?(pris.find(x=>x.id===me.prId)||pris.find(x=>clean(x.name).toLowerCase()===clean(me.name).toLowerCase())):null;
+  d.signer=mine?prDisp(mine.name):(pris[0]?prDisp(pris[0].name):'');
   d.cargo='Párroco';d.purpose=c.purpose||'';d.issued=todayLong();
   return d}
 
@@ -890,7 +892,7 @@ function certPdf(b,p,d){
     g.text(306,y,p.town+', Puerto Rico'+(p.phone?' · Tel. '+p.phone:''),'tr',11,'#4d4558','center');y+=20;
     g.line(150,y,462,y,0.8,GOLD);y+=40;
     g.text(306,y,m.t,'tb',21,'#1d1724','center');y+=34;
-    const intro=`El que suscribe, ${d.cargo} de esta Parroquia, CERTIFICA que en el Libro de ${m.libro}${d.book?' núm. '+d.book:''}${d.folio?', folio '+d.folio:''}${d.num?', número '+d.num:''}, consta la siguiente partida:`;
+    const intro=`El que suscribe, ${d.signer?d.signer+', ':''}${d.cargo} de esta Parroquia, CERTIFICA que en el Libro de ${m.libro}${d.book?' núm. '+d.book:''}${d.folio?', folio '+d.folio:''}${d.num?', número '+d.num:''}, consta la siguiente partida:`;
     wrapText(intro,'tr',12.5,470).forEach(l=>{g.text(71,y,l,'tr',12.5);y+=17});y+=12;
     m.fields.forEach(([k,lab])=>{const v=d[k];if(!v)return;
       const lines=wrapText(v,'tr',12.5,290),ll=wrapText(lab+':','tb',11.5,158);
@@ -1216,7 +1218,9 @@ async function certForm(ab,p,b,co){
     <form id="cf">
       <div class="g3">${inp('book','Libro núm.')}${inp('folio','Folio')}${inp('num','Número')}</div>
       ${m.fields.map(([k,lab])=>inp(k,lab,k==='notes')).join('')}
-      <div class="g2">${inp('signer','Firma (nombre del sacerdote)')}<div><label class="f" for="cf-cargo">CARGO</label><select id="cf-cargo" data-k="cargo">${CARGOS.map(c=>`<option ${d.cargo===c?'selected':''}>${c}</option>`).join('')}</select></div></div>
+      <div class="g2">${(()=>{const pris=p.priests.filter(x=>!isDiac(x)).map(x=>prDisp(x.name));if(d.signer&&!pris.includes(d.signer))pris.unshift(d.signer);
+        return pris.length?`<div><label class="f" for="cf-signer">SACERDOTE QUE FIRMA <span class="small">${me&&me.rol==='Sacerdote'?'Si es usted, escoja su nombre.':'Escoja el sacerdote que firma el certificado.'}</span></label><select id="cf-signer" data-k="signer">${pris.map(n=>`<option ${n===d.signer?'selected':''}>${esc(n)}</option>`).join('')}</select></div>`
+        :`<div>${inp('signer','Sacerdote que firma')}<p class="small" style="margin:4px 0 0">Añada los sacerdotes en la pestaña Datos para escogerlos de una lista.</p></div>`})()}<div><label class="f" for="cf-cargo">CARGO</label><select id="cf-cargo" data-k="cargo">${CARGOS.map(c=>`<option ${d.cargo===c?'selected':''}>${c}</option>`).join('')}</select></div></div>
       <div class="g2">${inp('purpose','Para fines de','', 'Ej.: Matrimonio')}${inp('issued','Fecha de expedición')}</div>
       <p class="err" id="cfErr" role="alert"></p>
       <div class="row"><button class="btn" type="submit" id="cfGo">Generar PDF y enviarlo al feligrés</button><button class="btn ghost" type="button" id="cfDl">Solo descargar el PDF</button></div>
