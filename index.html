@@ -539,6 +539,9 @@ dl.sum dt{color:var(--mute)}dl.sum dd{margin:0;font-weight:600}
 .upl{display:inline-flex;align-items:center;min-height:40px;padding:6px 12px;border-radius:9px;border:1.5px dashed var(--vio);color:var(--vio);font-weight:600;cursor:pointer;background:var(--vio2)}
 .upl:focus-within{outline:3px solid var(--gold)}
 .dlb{border-color:var(--vio)!important;color:#fff!important;background:var(--vio)!important}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 10px}.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 10px}
+@media(max-width:600px){.g2{grid-template-columns:1fr}}
+.fillb{border-color:var(--vio)!important;color:var(--vio)!important;font-weight:700!important}
 .dh{font-family:"Cormorant Garamond",Georgia,serif;font-size:24px;margin:22px 0 4px}
 table.hr{width:100%;border-collapse:collapse;margin-top:10px;font-size:15px}
 table.hr th{text-align:start;color:var(--mute);font-weight:600;padding:6px 4px}
@@ -764,8 +767,8 @@ const Store={
       return docs(bq).map(b=>({...b,status:m[b.slot]||'cancelada',hasDoc:!!dc[b.slot]}))}
     return (lsGet().bookings||[]).filter(b=>b.p===pid).map(b=>{const s=(lsGet().slots||[]).find(x=>x.id===b.slot);return{...b,status:s?s.status:'cancelada',hasDoc:!!(s&&s.doc)}})},
   async putDoc(b,f){
-    if(live){const bt=fs.batch();bt.set(fs.doc('docs/'+b.id),{p:b.p,uid:b.uid||'',name:f.name,file:f.data,size:f.size,at:Date.now()});bt.update(fs.doc('slots/'+b.slot),{doc:true});return T(bt.commit(),30000)}
-    const o=lsGet();(o.docs=o.docs||{})[b.id]={name:f.name,file:f.data};(o.slots||[]).forEach(x=>{if(x.id===b.slot)x.doc=true});lsSet(o)},
+    if(live){const bt=fs.batch();bt.set(fs.doc('docs/'+b.id),{p:b.p,uid:b.uid||'',name:f.name,file:f.data,size:f.size,fill:f.fill||null,at:Date.now()});bt.update(fs.doc('slots/'+b.slot),{doc:true});return T(bt.commit(),30000)}
+    const o=lsGet();(o.docs=o.docs||{})[b.id]={name:f.name,file:f.data,fill:f.fill||null};(o.slots||[]).forEach(x=>{if(x.id===b.slot)x.doc=true});lsSet(o)},
   async getDoc(b){
     if(live){const sn=await T(fs.doc('docs/'+b.id).get(),30000);return sn.exists?sn.data():null}
     return (lsGet().docs||{})[b.id]||null},
@@ -798,6 +801,112 @@ function savePdf(d,fname){
   const bin=atob(String(d.file).split(',')[1]||''),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
   const url=URL.createObjectURL(new Blob([u],{type:'application/pdf'}));
   const a=document.createElement('a');a.href=url;a.download=fname.replace(/[^\w áéíóúñÁÉÍÓÚÑü.-]/g,'')+'.pdf';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000)}
+
+/* ---------- modelos de certificado y generador de PDF (sin librerías) ---------- */
+const CARGOS=['Párroco','Vicario Parroquial','Administrador Parroquial'];
+const splitPair=s=>{const m=String(s||'').split(/\s+y\s+/i);return m.length===2?m:[s||'',''];};
+const CMODEL={
+  c_bau:{t:'CERTIFICADO DE BAUTISMO',libro:'Bautismos',fields:[
+    ['who','Nombre completo del bautizado(a)',c=>c.who],
+    ['birthplace','Lugar de nacimiento',()=>''],
+    ['birth','Fecha de nacimiento',c=>c.birth],
+    ['parents','Padres',c=>c.parents],
+    ['date','Fecha del bautismo',c=>c.when],
+    ['minister','Ministro que bautizó',()=>''],
+    ['godparents','Padrinos',()=>''],
+    ['notes','Notas marginales',()=>'Ninguna']]},
+  c_pc:{t:'CERTIFICADO DE PRIMERA COMUNIÓN',libro:'Primeras Comuniones',fields:[
+    ['who','Nombre completo',c=>c.who],
+    ['birth','Fecha de nacimiento',c=>c.birth],
+    ['parents','Padres',c=>c.parents],
+    ['date','Fecha de la Primera Comunión',c=>c.when],
+    ['place','Lugar',(c,p)=>p.name+', '+p.town],
+    ['minister','Ministro',()=>''],
+    ['notes','Notas',()=>'Ninguna']]},
+  c_conf:{t:'CERTIFICADO DE CONFIRMACIÓN',libro:'Confirmaciones',fields:[
+    ['who','Nombre completo del confirmado(a)',c=>c.who],
+    ['birth','Fecha de nacimiento',c=>c.birth],
+    ['parents','Padres',c=>c.parents],
+    ['date','Fecha de la Confirmación',c=>c.when],
+    ['place','Lugar',(c,p)=>p.name+', '+p.town],
+    ['minister','Ministro (Obispo)',()=>''],
+    ['sponsor','Padrino o madrina',()=>''],
+    ['notes','Notas marginales',()=>'Ninguna']]},
+  c_mat:{t:'CERTIFICADO DE MATRIMONIO',libro:'Matrimonios',fields:[
+    ['husband','Nombre del esposo',c=>splitPair(c.who)[0]],
+    ['hparents','Padres del esposo',()=>''],
+    ['wife','Nombre de la esposa',c=>splitPair(c.who)[1]],
+    ['wparents','Padres de la esposa',()=>''],
+    ['date','Fecha del matrimonio',c=>c.when],
+    ['place','Lugar',(c,p)=>p.name+', '+p.town],
+    ['minister','Ministro que asistió',()=>''],
+    ['witnesses','Testigos',()=>''],
+    ['notes','Notas marginales',()=>'Ninguna']]}};
+const todayLong=()=>{const d=new Date();return d.getDate()+' de '+['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'][d.getMonth()]+' de '+d.getFullYear()};
+function certDefaults(b,p){
+  const m=CMODEL[b.serv],c=b.cert||{},d={};
+  m.fields.forEach(([k,,f])=>d[k]=f(c,p)||'');
+  d.book='';d.folio='';d.num='';
+  d.signer=(p.priests.find(x=>!isDiac(x))?prDisp(p.priests.find(x=>!isDiac(x)).name):'');
+  d.cargo='Párroco';d.purpose=c.purpose||'';d.issued=todayLong();
+  return d}
+
+/* PDF mínimo: fuentes estándar con codificación WinAnsi */
+const W1252={0x20AC:0x80,0x201A:0x82,0x192:0x83,0x201E:0x84,0x2026:0x85,0x2020:0x86,0x2021:0x87,0x2C6:0x88,0x2030:0x89,0x160:0x8A,0x2039:0x8B,0x152:0x8C,0x17D:0x8E,0x2018:0x91,0x2019:0x92,0x201C:0x93,0x201D:0x94,0x2022:0x95,0x2013:0x96,0x2014:0x97,0x2DC:0x98,0x2122:0x99,0x161:0x9A,0x203A:0x9B,0x153:0x9C,0x17E:0x9E,0x178:0x9F};
+const winAnsi=s=>{let o='';for(const ch of String(s)){const c=ch.codePointAt(0);const b=c<128||(c>=0xA0&&c<=0xFF)?c:(W1252[c]||63);o+=String.fromCharCode(b)}return o.replace(/[\\()]/g,m=>'\\'+m)};
+const FONTS={tr:['F1','Times-Roman','"Times New Roman", Times, serif',''],tb:['F2','Times-Bold','"Times New Roman", Times, serif','bold '],ti:['F3','Times-Italic','"Times New Roman", Times, serif','italic '],hr:['F4','Helvetica','Helvetica, Arial, sans-serif',''],hb:['F5','Helvetica-Bold','Helvetica, Arial, sans-serif','bold ']};
+let _mctx=null;
+const measure=(s,f,size)=>{if(!_mctx)_mctx=document.createElement('canvas').getContext('2d');const F=FONTS[f];_mctx.font=F[3]+size+'px '+F[2];return _mctx.measureText(String(s)).width};
+function wrapText(s,f,size,maxW){const out=[];String(s||'').split('\n').forEach(par=>{let line='';par.split(/\s+/).forEach(w=>{const t=line?line+' '+w:w;if(measure(t,f,size)>maxW&&line){out.push(line);line=w}else line=t});out.push(line)});return out}
+function makePdf(draw){
+  const H=792,ops=[];const col=c=>{const n=parseInt(c.slice(1),16);return[(n>>16&255)/255,(n>>8&255)/255,(n&255)/255].map(v=>v.toFixed(3)).join(' ')};
+  const g={
+    text(x,y,s,f='tr',size=12,c='#1d1724',align='left'){const w=measure(s,f,size);const X=align==='center'?x-w/2:align==='right'?x-w:x;ops.push(`BT /${FONTS[f][0]} ${size} Tf ${col(c)} rg ${X.toFixed(2)} ${(H-y).toFixed(2)} Td (${winAnsi(s)}) Tj ET`);return w},
+    line(x1,y1,x2,y2,w=1,c='#1d1724'){ops.push(`${w} w ${col(c)} RG ${x1} ${H-y1} m ${x2} ${H-y2} l S`)},
+    rect(x,y,w,h,lw=1,c='#1d1724'){ops.push(`${lw} w ${col(c)} RG ${x} ${H-y-h} ${w} ${h} re S`)},
+    fillRect(x,y,w,h,c){ops.push(`${col(c)} rg ${x} ${H-y-h} ${w} ${h} re f`)},
+    circle(cx,cy,r,lw=1,c='#1d1724'){const k=0.5523*r,Y=H-cy;ops.push(`${lw} w ${col(c)} RG ${cx+r} ${Y} m ${cx+r} ${Y+k} ${cx+k} ${Y+r} ${cx} ${Y+r} c ${cx-k} ${Y+r} ${cx-r} ${Y+k} ${cx-r} ${Y} c ${cx-r} ${Y-k} ${cx-k} ${Y-r} ${cx} ${Y-r} c ${cx+k} ${Y-r} ${cx+r} ${Y-k} ${cx+r} ${Y} c S`)}};
+  draw(g);
+  const content=ops.join('\n');
+  const objs=['<< /Type /Catalog /Pages 2 0 R >>','<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << '+Object.values(FONTS).map((F,i)=>`/${F[0]} ${5+i} 0 R`).join(' ')+' >> >> /Contents 4 0 R >>',
+    `<< /Length ${content.length} >>\nstream\n${content}\nendstream`,
+    ...Object.values(FONTS).map(F=>`<< /Type /Font /Subtype /Type1 /BaseFont /${F[1]} /Encoding /WinAnsiEncoding >>`)];
+  let out='%PDF-1.4\n%\xE2\xE3\xCF\xD3\n';const offs=[];
+  objs.forEach((o,i)=>{offs.push(out.length);out+=`${i+1} 0 obj\n${o}\nendobj\n`});
+  const xr=out.length;
+  out+=`xref\n0 ${objs.length+1}\n0000000000 65535 f \n`+offs.map(o=>String(o).padStart(10,'0')+' 00000 n \n').join('');
+  out+=`trailer\n<< /Size ${objs.length+1} /Root 1 0 R >>\nstartxref\n${xr}\n%%EOF`;
+  return out}
+function certPdf(b,p,d){
+  const m=CMODEL[b.serv],dio=(dioc(p.d)?.name||'').toUpperCase(),V='#4a2a6a',GOLD='#9a7420';
+  return makePdf(g=>{
+    g.rect(28,28,556,736,2,V);g.rect(34,34,544,724,0.6,GOLD);
+    // cruz
+    g.line(306,52,306,80,2.2,V);g.line(296,61,316,61,2.2,V);
+    let y=100;
+    g.text(306,y,dio,'hb',10,'#655c70','center');y+=22;
+    g.text(306,y,p.name,'tb',17,V,'center');y+=18;
+    g.text(306,y,p.town+', Puerto Rico'+(p.phone?' · Tel. '+p.phone:''),'tr',11,'#4d4558','center');y+=20;
+    g.line(150,y,462,y,0.8,GOLD);y+=40;
+    g.text(306,y,m.t,'tb',21,'#1d1724','center');y+=34;
+    const intro=`El que suscribe, ${d.cargo} de esta Parroquia, CERTIFICA que en el Libro de ${m.libro}${d.book?' núm. '+d.book:''}${d.folio?', folio '+d.folio:''}${d.num?', número '+d.num:''}, consta la siguiente partida:`;
+    wrapText(intro,'tr',12.5,470).forEach(l=>{g.text(71,y,l,'tr',12.5);y+=17});y+=12;
+    m.fields.forEach(([k,lab])=>{const v=d[k];if(!v)return;
+      const lines=wrapText(v,'tr',12.5,290),ll=wrapText(lab+':','tb',11.5,158);
+      ll.forEach((l,i)=>g.text(71,y+i*15,l,'tb',11.5,'#4d4558'));
+      lines.forEach((l,i)=>{g.text(250,y+i*16,l,'tr',12.5);});
+      y+=Math.max(lines.length*16,ll.length*15)+7});
+    y+=14;
+    const close=`Y para que así conste, a petición de la parte interesada${d.purpose?' y para fines de '+d.purpose.toLowerCase():''}, se expide el presente certificado en ${p.town}, Puerto Rico, a ${d.issued}.`;
+    wrapText(close,'tr',12.5,470).forEach(l=>{g.text(71,y,l,'tr',12.5);y+=17});
+    const sy=Math.max(y+70,640);
+    g.circle(150,sy-12,38,0.8,'#a99fb3');g.text(150,sy-9,'Sello parroquial','ti',9,'#8a8094','center');
+    g.line(330,sy,540,sy,0.8,'#1d1724');
+    g.text(435,sy+16,d.signer||'','tb',12,'#1d1724','center');
+    g.text(435,sy+31,d.cargo,'tr',11,'#4d4558','center');
+    g.text(306,748,'Recibo '+b.id.slice(-8).toUpperCase()+' · Expedido con EcclesiApp','hr',8,'#8a8094','center');
+  })}
 
 /* ---------- Google Calendar ---------- */
 function gcal(b,forParish){
@@ -1064,7 +1173,8 @@ function bindAvisos(ab,p){
 }
 
 async function adminCitas(ab,p,co){
-  if(co)ab.innerHTML=`<p class="small" style="margin:0 0 6px">Todas las solicitudes de certificados de esta parroquia, de cualquier fecha. Las pendientes salen primero.</p><div class="row" style="margin-top:0"><button class="btn ghost" id="rf">Actualizar</button></div><div id="al"><p class="small">Cargando solicitudes…</p></div>`;
+  const flash=adm.flash?`<div class="note" role="status" style="margin:0 0 10px"><b>Listo.</b> ${esc(adm.flash)}</div>`:'';adm.flash='';
+  if(co)ab.innerHTML=flash+`<p class="small" style="margin:0 0 6px">Todas las solicitudes de certificados de esta parroquia, de cualquier fecha. Las pendientes salen primero.</p><div class="row" style="margin-top:0"><button class="btn ghost" id="rf">Actualizar</button></div><div id="al"><p class="small">Cargando solicitudes…</p></div>`;
   else ab.innerHTML=avisosCard(p)+`<div class="row" style="margin-top:${me&&me.p===p.id?'14px':'0'}"><label for="af" class="small">Desde</label><input type="date" id="af" value="${esc(adm.from)}" style="width:auto;padding:9px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);min-height:44px"><button class="btn ghost" id="rf">Actualizar</button></div><div id="al"><p class="small">Cargando citas…</p></div>`;
   if(!co){bindAvisos(ab,p);$('#af').onchange=e=>{adm.from=e.target.value||ymd(new Date());adminCitas(ab,p,co)}}
   $('#rf').onclick=()=>adminCitas(ab,p,co);
@@ -1084,15 +1194,44 @@ async function adminCitas(ab,p,co){
       ${b.note?`<div class="small">“${esc(b.note)}”</div>`:''}
       <div class="small">${esc(isCert(b.serv)?'Oficina parroquial':(b.prName||'Cualquier sacerdote'))}</div></div>
       ${b.status==='cancelada'||b.status==='completada'?'':`<div class="acts">${b.status==='pendiente'?`<button data-a="confirmada" data-id="${esc(b.id)}">Confirmar</button>`:''}<button data-a="completada" data-id="${esc(b.id)}">Marcar atendida</button><button data-a="cancelada" data-id="${esc(b.id)}">Cancelar</button>${gbtn(b,true)}</div>`}
-      ${b.cert&&b.status!=='cancelada'?`<div class="acts docrow">${b.hasDoc?'<span class="okd">Certificado digital subido</span>':''}<label class="upl">${b.hasDoc?'Reemplazar PDF':'Subir certificado (PDF)'}<input type="file" accept="application/pdf,.pdf" data-up="${esc(b.id)}" hidden></label>${b.hasDoc?`<button data-deldoc="${esc(b.id)}">Quitar PDF</button>`:''}<span class="small upmsg" id="um-${esc(b.id)}"></span></div>`:''}</div>`}
+      ${b.cert&&b.status!=='cancelada'?`<div class="acts docrow">${b.hasDoc?'<span class="okd">Certificado digital subido</span>':''}<button class="fillb" data-fill="${esc(b.id)}">${b.hasDoc?'Editar certificado':'Llenar certificado'}</button><label class="upl">${b.hasDoc?'Reemplazar PDF':'Subir certificado (PDF)'}<input type="file" accept="application/pdf,.pdf" data-up="${esc(b.id)}" hidden></label>${b.hasDoc?`<button data-deldoc="${esc(b.id)}">Quitar PDF</button>`:''}<span class="small upmsg" id="um-${esc(b.id)}"></span></div>`:''}</div>`}
   $('#al').innerHTML=h;
   $('#al').querySelectorAll('[data-a]').forEach(bt=>bt.onclick=async()=>{bt.disabled=true;try{await Store.status(list.find(x=>x.id===bt.dataset.id),bt.dataset.a)}catch(e){}adminCitas(ab,p,co)});
+  $('#al').querySelectorAll('[data-fill]').forEach(bt=>bt.onclick=()=>certForm(ab,p,list.find(x=>x.id===bt.dataset.fill),co));
   $('#al').querySelectorAll('[data-up]').forEach(inp=>inp.onchange=async()=>{
     const b=list.find(x=>x.id===inp.dataset.up),msg=document.getElementById('um-'+b.id);msg.textContent='Subiendo…';
     try{const f=await readPdf(inp.files[0]);await Store.putDoc(b,f);adminCitas(ab,p,co)}catch(e){msg.textContent=e.message||'No se pudo subir el PDF.';msg.style.color='var(--red)'}});
   $('#al').querySelectorAll('[data-deldoc]').forEach(bt=>bt.onclick=async()=>{
     if(bt.dataset.sure!=='1'){bt.dataset.sure='1';bt.textContent='Toque otra vez para quitarlo';return}
     bt.disabled=true;try{await Store.delDoc(list.find(x=>x.id===bt.dataset.deldoc))}catch(e){}adminCitas(ab,p,co)})}
+
+async function certForm(ab,p,b,co){
+  const m=CMODEL[b.serv];if(!m)return;
+  ab.innerHTML='<p class="small">Preparando el certificado…</p>';
+  let d=certDefaults(b,p);try{const ex=await Store.getDoc(b);if(ex&&ex.fill)d={...d,...ex.fill}}catch(e){}
+  const inp=(k,lab,area,ph)=>`<div><label class="f" for="cf-${k}">${esc(lab.toUpperCase())}</label>${area?`<textarea id="cf-${k}" data-k="${k}" rows="2">${esc(d[k]||'')}</textarea>`:`<input type="text" id="cf-${k}" data-k="${k}" value="${esc(d[k]||'')}"${ph?` placeholder="${esc(ph)}"`:''}>`}</div>`;
+  ab.innerHTML=`<button class="link" id="cfBack">← Volver a certificados</button>
+    <h3 class="dh" style="margin-top:6px">${esc(m.t)}</h3>
+    <p class="small" style="margin:0">Pedido por ${esc(b.name)} · ${esc(b.phone)}. Ya están puestos los datos que escribió la persona: complete lo que falte y corrija lo necesario.</p>
+    <form id="cf">
+      <div class="g3">${inp('book','Libro núm.')}${inp('folio','Folio')}${inp('num','Número')}</div>
+      ${m.fields.map(([k,lab])=>inp(k,lab,k==='notes')).join('')}
+      <div class="g2">${inp('signer','Firma (nombre del sacerdote)')}<div><label class="f" for="cf-cargo">CARGO</label><select id="cf-cargo" data-k="cargo">${CARGOS.map(c=>`<option ${d.cargo===c?'selected':''}>${c}</option>`).join('')}</select></div></div>
+      <div class="g2">${inp('purpose','Para fines de','', 'Ej.: Matrimonio')}${inp('issued','Fecha de expedición')}</div>
+      <p class="err" id="cfErr" role="alert"></p>
+      <div class="row"><button class="btn" type="submit" id="cfGo">Generar PDF y enviarlo al feligrés</button><button class="btn ghost" type="button" id="cfDl">Solo descargar el PDF</button></div>
+    </form>`;
+  const read=()=>{ab.querySelectorAll('[data-k]').forEach(i=>d[i.dataset.k]=i.value.trim());return d};
+  const fname=()=>(m.t.charAt(0)+m.t.slice(1).toLowerCase()).replace('bautismo','Bautismo').replace('primera comunión','Primera Comunión').replace('confirmación','Confirmación').replace('matrimonio','Matrimonio')+' - '+(d.who||d.husband||'');
+  const build=()=>{const pdf=certPdf(b,p,read());return{data:'data:application/pdf;base64,'+btoa(pdf),size:pdf.length}};
+  $('#cfBack').onclick=()=>adminCitas(ab,p,co);
+  $('#cfDl').onclick=()=>{try{savePdf({file:build().data},fname())}catch(e){$('#cfErr').textContent='No se pudo crear el PDF.'}};
+  $('#cf').onsubmit=async e=>{e.preventDefault();const go=$('#cfGo');
+    read();if(!(d.who||d.husband)){$('#cfErr').textContent='Falta el nombre en el certificado.';return}
+    go.disabled=true;go.textContent='Generando…';
+    try{const f=build();if(f.size>MAXPDF)throw new Error('big');await Store.putDoc(b,{name:fname()+'.pdf',size:f.size,data:f.data,fill:{...d}});
+      adm.flash='El certificado de '+(d.who||d.husband)+' quedó listo. La persona ya puede descargarlo en MIS CITAS.';adminCitas(ab,p,co)}
+    catch(er){$('#cfErr').textContent='No se pudo guardar el certificado. Revise la conexión e intente de nuevo.';go.disabled=false;go.textContent='Generar PDF y enviarlo al feligrés'}}}
 
 function adminDatos(ab,p){
   ab.innerHTML=`<label class="f" for="dn">Nombre de la parroquia</label><input type="text" id="dn" value="${esc(p.name)}">
